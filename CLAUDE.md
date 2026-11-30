@@ -2,6 +2,8 @@
 
 @AGENTS.md
 
+> **UNITE directive:** All new portable training uses the UNITE framework (`PoPunkouterSoftware/docs/unite/RULES.md`). This repo is a Unity ML-Agents **consumer only** for UNITE: ML-Agents ONNX exports bake normalisation into the graph (R9) and remain `legacy`; portable brains come from a MuJoCo UNITE trainer (`unite_train.py`) and load via the contract-driven loader (`emit_contract.py --emit-cs`).
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 # PoFootball
