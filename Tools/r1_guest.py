@@ -21,8 +21,14 @@ What is this app's, and what is the brain's:
 The host has no ``<option>`` of its own: the contract's physics option is applied and asserted after compile
 (R15). It names no body the R1 lacks, so there are no contact pairs to strip.
 
-Runs in ``Tools/.venv`` (Python 3.12, mujoco 4.0.0 as the contract pins, R17). The repo's ``.venv`` is Python
-3.10 for mlagents 1.1.0 / torch 2.5.1 and cannot install mujoco 4.0.0 (it requires Python >= 3.11).
+Targets UNITE contract v3 (R46): mujoco 4.1.0 as the contract pins (R17). The repo's ``.venv`` is Python 3.10 for
+mlagents 1.1.0 / torch 2.5.1 and cannot install mujoco 4.1.0 (it requires Python >= 3.11), so run it in
+``Tools/.venv`` (Python 3.12) or an ephemeral uv env with the UNITE pins:
+
+    uv run --no-project --python 3.12 --with mujoco==4.1.0 --with numpy==2.5.5 --with onnxruntime==1.32.0         --with onnx==1.23.2 python Tools/r1_guest.py --policy <policy.onnx>
+
+A brain whose sidecar is another contract major or another MuJoCo (a v2 / 4.0.0 brain) is refused (R14/R46);
+the refusal goes into ``--json`` and the host scene and the creature's golden are still checked.
 
 Scenario: stand ``--seconds`` at command 0 with a base push every 5 s. Fall = pelvis below 0.55 x home or
 |g_z| < 0.3 (R36).
@@ -67,6 +73,8 @@ ROLE_SLOTS = (
     "role_mask",
     "morphology_onehot",
 )
+CONTRACT_MAJOR = 3  # UNITE contract major this runtime implements (R46)
+MUJOCO_PIN = "4.1.0"  # the MuJoCo the v3 contract pins (R17)
 DEFAULT_GAIT_PERIOD_S = 0.8  # used only when the sidecar does not carry gait_period_s
 MOVING_COMMAND_THRESHOLD = 0.1  # slot rule: "both 0 while |command| < 0.1"
 PUSHES = ((0.0, 0.5), (0.5, 0.0), (0.0, -0.5), (-0.5, 0.0))
@@ -90,7 +98,21 @@ class ContractMismatch(RuntimeError):
 def load_contract() -> dict:
     if not CONTRACT_PATH.is_file():
         raise SystemExit(f"no UNITE contract for {CREATURE} at {CONTRACT_PATH}; stop and report (R28)")
-    return json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
+    contract = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
+    major = int(contract.get("contract_version", 1))
+    if major != CONTRACT_MAJOR:
+        raise SystemExit(
+            f"contract is UNITE v{major}, this runtime implements v{CONTRACT_MAJOR}; stop and report (R46)"
+        )
+    if contract["physics"]["mujoco"] != MUJOCO_PIN:
+        raise SystemExit(f"contract pins mujoco {contract['physics']['mujoco']}, this runtime {MUJOCO_PIN} (R17)")
+    return contract
+
+
+def check_mujoco(version: str, contract: dict) -> None:
+    """R17: one MuJoCo per contract; a different one is a different contract."""
+    if version != contract["physics"]["mujoco"]:
+        raise SystemExit(f"mujoco {version} is installed but the contract pins {contract['physics']['mujoco']} (R17)")
 
 
 def quat_to_mat(q: Sequence[float]) -> np.ndarray:
@@ -279,6 +301,14 @@ def sidecar_problems(policy: pathlib.Path, contract: dict, *, foreign: bool = Fa
         return [f"{policy.name} has no sidecar ({sidecar.name}); R10 requires one"]
     sc = json.loads(sidecar.read_text(encoding="utf-8"))
     problems = [f"sidecar is missing {k}" for k in HASH_KEYS + ("policy_sha256",) if not sc.get(k)]
+    # R46: compatible only within one major; a sidecar without contract_version predates R46 and is v1.
+    major, want_major = int(sc.get("contract_version", 1)), int(contract["contract_version"])
+    if major != want_major:
+        problems.append(f"brain is UNITE v{major} but the contract is v{want_major} (R46)")
+    if sc.get("mujoco") != contract["physics"]["mujoco"]:
+        problems.append(
+            f"brain was trained on mujoco {sc.get('mujoco')}, the contract pins {contract['physics']['mujoco']} (R17)"
+        )
     for key in ("interface_sha256",) if foreign else HASH_KEYS:
         want, got = contract["hashes"][key], sc.get(key)
         if got and got != want:
@@ -595,6 +625,27 @@ def replay(policy: pathlib.Path, trace: pathlib.Path, contract: dict) -> dict:
     }
 
 
+def golden_check(contract: dict) -> dict:
+    """Reproduce the creature's golden_role_obs.npz with this module's builder (R12), no brain needed."""
+    z = np.load(GOLDEN_PATH)
+    if str(z["interface_sha256_16"][0]) != contract["hashes"]["interface_sha256_16"]:
+        raise ContractMismatch("golden was written against a different interface")
+    names = [j["name"] for j in contract["morphology"]["joints"]]
+    iface = RoleInterface(contract, names)
+    worst = 0.0
+    for i in range(z["obs"].shape[0]):
+        jp, jv = json.loads(str(z["joint_pos_json"][i])), json.loads(str(z["joint_vel_json"][i]))
+        s = RoleState(
+            q=np.array([jp.get(n, 0.0) for n in names]),
+            dq=np.array([jv.get(n, 0.0) for n in names]),
+            imu_quat=z["pelvis_quat"][i],
+            gyro=z["pelvis_angvel"][i],
+        )
+        t = float(z["gait_phase"][i]) * iface.gait_period_s
+        worst = max(worst, float(np.abs(iface.build(s, z["prev_action"][i], z["command"][i], t) - z["obs"][i]).max()))
+    return {"samples": int(z["obs"].shape[0]), "max_diff": worst, "within_1e-5": worst <= 1e-5}
+
+
 def verify_portable(policy: pathlib.Path) -> dict:
     cmd = [sys.executable, str(VERIFY), str(policy), "--creature", CREATURE, "--verify-sidecar", "--require-portable"]
     r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
@@ -611,6 +662,7 @@ def main() -> int:
     import mujoco
 
     contract = load_contract()
+    check_mujoco(mujoco.__version__, contract)
     policy = a.policy.resolve()
     sc_path = policy.with_suffix(".json")
     sc = json.loads(sc_path.read_text(encoding="utf-8")) if sc_path.is_file() else {}
@@ -620,16 +672,20 @@ def main() -> int:
         "python": sys.version.split()[0],
         "mujoco": mujoco.__version__,
         "contract_mujoco": contract["physics"]["mujoco"],
+        "contract_version": int(contract["contract_version"]),
+        "sidecar_contract_version": int(sc.get("contract_version", 1)) if sc else None,
+        "sidecar_mujoco": sc.get("mujoco"),
         "contract": str(CONTRACT_PATH),
         "policy": str(policy),
         "policy_sha256": sha256_file(policy),
         "hashes": {k: {"sidecar": sc.get(k), "contract": contract["hashes"][k]} for k in HASH_KEYS},
+        "golden_role_obs": golden_check(contract),
     }
-    ok = True
+    ok = res["golden_role_obs"]["within_1e-5"]
     try:
         res.update(run(policy, a.seconds, contract))
         res["refused"] = False
-        ok = res["falls"] == 0
+        ok = ok and res["falls"] == 0
     except ContractMismatch as exc:
         print(f"REFUSED (R14), policy incompatible: {exc}")
         for k, v in res["hashes"].items():

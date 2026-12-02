@@ -64,6 +64,8 @@ def test_refuses_a_sidecar_from_another_body(contract, names, tmp_path):
         n_obs=131,
         n_action=28,
         policy_sha256=hashlib.sha256(onnx.read_bytes()).hexdigest(),
+        contract_version=contract["contract_version"],
+        mujoco=contract["physics"]["mujoco"],
     )
     sc["morphology_sha256"] = "0" * 64
     onnx.with_suffix(".json").write_text(json.dumps(sc), encoding="utf-8")
@@ -79,3 +81,26 @@ def test_field_comes_from_the_game_constants():
     d = g.field_dims()
     assert d["total_length_m"] == pytest.approx(120 * 0.9144, abs=1e-4)
     assert d["field_width_m"] == pytest.approx(53.3 * 0.9144, abs=1e-4)
+
+
+def test_refuses_a_brain_from_an_older_contract_or_mujoco(contract, names, tmp_path):
+    assert (contract["contract_version"], contract["physics"]["mujoco"]) == (g.CONTRACT_MAJOR, g.MUJOCO_PIN)
+    onnx = tmp_path / "p.onnx"
+    onnx.write_bytes(b"not a real graph")
+    sc = {k: contract["hashes"][k] for k in g.HASH_KEYS}
+    sc.update(
+        creature=contract["creature"],
+        n_obs=131,
+        n_action=28,
+        policy_sha256=hashlib.sha256(onnx.read_bytes()).hexdigest(),
+        contract_version=2,
+        mujoco="4.0.0",
+    )
+    onnx.with_suffix(".json").write_text(json.dumps(sc), encoding="utf-8")
+    nn = types.SimpleNamespace(path=onnx, num_obs=131, num_actions=28)
+    with pytest.raises(g.ContractMismatch, match=r"UNITE v2 .*R46.*mujoco 4\.0\.0"):
+        g.for_policy(nn, names, contract)
+
+
+def test_golden_check_passes(contract):
+    assert g.golden_check(contract)["within_1e-5"]
