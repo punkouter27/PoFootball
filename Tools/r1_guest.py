@@ -21,8 +21,8 @@ What is this app's, and what is the brain's:
 The host has no ``<option>`` of its own: the contract's physics option is applied and asserted after compile
 (R15). It names no body the R1 lacks, so there are no contact pairs to strip.
 
-Runs in ``Tools/.venv`` (Python 3.12, mujoco 4.0.0 as the contract pins, R17). The repo's ``.venv`` is Python
-3.10 for mlagents 1.1.0 / torch 2.5.1 and cannot install mujoco 4.0.0 (it requires Python >= 3.11).
+Runs in ``Tools/.venv`` (Python 3.12, mujoco 4.1.0 as the contract pins, R17). The repo's ``.venv`` is Python
+3.10 for mlagents 1.1.0 / torch 2.5.1 and cannot install mujoco 4.1.0 (it requires Python >= 3.11).
 
 Scenario: stand ``--seconds`` at command 0 with a base push every 5 s. Fall = pelvis below 0.55 x home or
 |g_z| < 0.3 (R36).
