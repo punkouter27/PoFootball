@@ -21,14 +21,8 @@ What is this app's, and what is the brain's:
 The host has no ``<option>`` of its own: the contract's physics option is applied and asserted after compile
 (R15). It names no body the R1 lacks, so there are no contact pairs to strip.
 
-Targets UNITE contract v3 (R46): mujoco 4.1.0 as the contract pins (R17). The repo's ``.venv`` is Python 3.10 for
-mlagents 1.1.0 / torch 2.5.1 and cannot install mujoco 4.1.0 (it requires Python >= 3.11), so run it in
-``Tools/.venv`` (Python 3.12) or an ephemeral uv env with the UNITE pins:
-
-    uv run --no-project --python 3.12 --with mujoco==4.1.0 --with numpy==2.5.5 --with onnxruntime==1.32.0         --with onnx==1.23.2 python Tools/r1_guest.py --policy <policy.onnx>
-
-A brain whose sidecar is another contract major or another MuJoCo (a v2 / 4.0.0 brain) is refused (R14/R46);
-the refusal goes into ``--json`` and the host scene and the creature's golden are still checked.
+Runs in ``Tools/.venv`` (Python 3.12, mujoco 4.1.0 as the contract pins, R17). The repo's ``.venv`` is Python
+3.10 for mlagents 1.1.0 / torch 2.5.1 and cannot install mujoco 4.1.0 (it requires Python >= 3.11).
 
 Scenario: stand ``--seconds`` at command 0 with a base push every 5 s. Fall = pelvis below 0.55 x home or
 |g_z| < 0.3 (R36).
@@ -71,8 +65,10 @@ ROLE_SLOTS = (
     "velocity_commands",
     "gait_phase",
     "role_mask",
-    "morphology_onehot",
+    "morphology_desc",
 )
+# UNITE v3 before the morphology_desc change named the last slot morphology_onehot (same 8 floats, one-hot values)
+LEGACY_ROLE_SLOTS = ROLE_SLOTS[:-1] + ("morphology_onehot",)
 CONTRACT_MAJOR = 3  # UNITE contract major this runtime implements (R46)
 MUJOCO_PIN = "4.1.0"  # the MuJoCo the v3 contract pins (R17)
 DEFAULT_GAIT_PERIOD_S = 0.8  # used only when the sidecar does not carry gait_period_s
@@ -168,8 +164,16 @@ class RoleObs:
         self.n_obs = int(contract["observation"]["n_obs"])
         self.onehot_size = int(contract["roles"]["morphology_onehot_size"])
         self.morphology_id = int(contract["roles"]["morphology_id"])
-        if tuple(self.slots) != ROLE_SLOTS:
+        # UNITE role_obs.py: the 8 continuous physical descriptors from the contract, else the legacy one-hot
+        if "morphology_desc" in contract["roles"]:
+            self.morphology_desc = np.asarray(contract["roles"]["morphology_desc"], dtype=np.float64)
+        else:
+            self.morphology_desc = np.zeros(self.onehot_size)
+            if 0 <= self.morphology_id < self.onehot_size:
+                self.morphology_desc[self.morphology_id] = 1.0
+        if tuple(self.slots) not in (ROLE_SLOTS, LEGACY_ROLE_SLOTS):
             raise ContractMismatch(f"contract slots {list(self.slots)} are not the role interface {ROLE_SLOTS}")
+        self.morph_slot = list(self.slots)[-1]
         if sum(size for _, size, _ in self.slots.values()) != self.n_obs:
             raise ContractMismatch("contract slot sizes do not add up to n_obs")
         index = {n: i for i, n in enumerate(joint_names)}
@@ -208,9 +212,7 @@ class RoleObs:
             gait = np.array([math.sin(2.0 * math.pi * p), math.cos(2.0 * math.pi * p)])
         else:
             gait = np.zeros(2)
-        onehot = np.zeros(self.onehot_size)
-        if 0 <= self.morphology_id < self.onehot_size:
-            onehot[self.morphology_id] = 1.0
+        morph = self.morphology_desc
         blocks = {
             "joint_pos_rel": pos,
             "joint_vel": vel,
@@ -220,7 +222,7 @@ class RoleObs:
             "velocity_commands": cmd,
             "gait_phase": gait,
             "role_mask": self.mask,
-            "morphology_onehot": onehot,
+            self.morph_slot: morph,
         }
         obs = np.zeros(self.n_obs, dtype=np.float32)
         for name, values in blocks.items():
