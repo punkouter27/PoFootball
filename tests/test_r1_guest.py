@@ -9,9 +9,10 @@ import hashlib
 import json
 import types
 
-import numpy as np
 import pytest
-import r1_guest as g
+
+np = pytest.importorskip("numpy")
+import r1_guest as g  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not g.CONTRACT_PATH.is_file(), reason="PoPunkouterSoftware/docs/unite not present")
 
