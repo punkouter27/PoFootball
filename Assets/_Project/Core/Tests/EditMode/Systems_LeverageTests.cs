@@ -32,20 +32,17 @@ namespace PoFootball.Tests
             game.BurnClock(Systems_GameRules.QUARTER_SECONDS - secondsLeft);
         }
 
-        [Test]
-        public void AGameThatHasNotKickedOff_HasNoLeverage()
+        private void AGameThatHasNotKickedOff_HasNoLeverage()
         {
             Assert.That(Systems_Leverage.Of(new Systems_GameModel()), Is.EqualTo(0f));
         }
 
-        [Test]
-        public void FirstAndTenAtMidfieldInTheFirstQuarter_HasNoLeverage()
+        private void FirstAndTenAtMidfieldInTheFirstQuarter_HasNoLeverage()
         {
             Assert.That(Systems_Leverage.Of(GameAt(MIDFIELD_Y)), Is.EqualTo(0f));
         }
 
-        [Test]
-        public void ALaterDown_IsNeverLessThanAnEarlierOne()
+        private void ALaterDown_IsNeverLessThanAnEarlierOne()
         {
             Systems_GameModel game = GameAt(MIDFIELD_Y);
 
@@ -66,8 +63,7 @@ namespace PoFootball.Tests
                 "fourth down must be a bigger moment than first");
         }
 
-        [Test]
-        public void TheRedZone_RaisesIt_AndMoreTheCloserTheBallIs()
+        private void TheRedZone_RaisesIt_AndMoreTheCloserTheBallIs()
         {
             float outside = Systems_Leverage.Of(GameAt(YardsFromGoal(30f)));
             float edge = Systems_Leverage.Of(GameAt(YardsFromGoal(15f)));
@@ -78,8 +74,7 @@ namespace PoFootball.Tests
             Assert.That(goalLine, Is.GreaterThan(edge));
         }
 
-        [Test]
-        public void TheClock_OnlyMattersLateInAOneScoreGame()
+        private void TheClock_OnlyMattersLateInAOneScoreGame()
         {
             Systems_GameModel close = GameAt(MIDFIELD_Y);
             PutInFinalQuarter(close, 10f);
@@ -96,8 +91,7 @@ namespace PoFootball.Tests
             Assert.That(Systems_Leverage.Of(early), Is.EqualTo(0f));
         }
 
-        [Test]
-        public void TheSameClock_InAnEarlierQuarter_DoesNotCount()
+        private void TheSameClock_InAnEarlierQuarter_DoesNotCount()
         {
             Systems_GameModel game = GameAt(MIDFIELD_Y);
             game.BurnClock(Systems_GameRules.QUARTER_SECONDS - 10f);
@@ -105,8 +99,7 @@ namespace PoFootball.Tests
             Assert.That(Systems_Leverage.Of(game), Is.EqualTo(0f));
         }
 
-        [Test]
-        public void Overtime_IsAlwaysLate()
+        private void Overtime_IsAlwaysLate()
         {
             Systems_GameModel game = GameAt(MIDFIELD_Y);
             game.BeginOvertime();
@@ -114,8 +107,7 @@ namespace PoFootball.Tests
             Assert.That(Systems_Leverage.Of(game), Is.GreaterThan(0f));
         }
 
-        [Test]
-        public void EverythingAtOnce_SaturatesAtOne()
+        private void EverythingAtOnce_SaturatesAtOne()
         {
             Systems_GameModel game = GameAt(YardsFromGoal(1f));
 
@@ -129,14 +121,27 @@ namespace PoFootball.Tests
             Assert.That(Systems_Leverage.Of(game), Is.EqualTo(1f));
         }
 
-        [Test]
-        public void AFinishedGame_HasNoLeverage()
+        private void AFinishedGame_HasNoLeverage()
         {
             Systems_GameModel game = GameAt(YardsFromGoal(1f));
             game.BeginOvertime();
             game.SetPhase(Systems_GamePhase.Final);
 
             Assert.That(Systems_Leverage.Of(game), Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void Systems_Leverage_AllScenarios()
+        {
+            AGameThatHasNotKickedOff_HasNoLeverage();
+            FirstAndTenAtMidfieldInTheFirstQuarter_HasNoLeverage();
+            ALaterDown_IsNeverLessThanAnEarlierOne();
+            TheRedZone_RaisesIt_AndMoreTheCloserTheBallIs();
+            TheClock_OnlyMattersLateInAOneScoreGame();
+            TheSameClock_InAnEarlierQuarter_DoesNotCount();
+            Overtime_IsAlwaysLate();
+            EverythingAtOnce_SaturatesAtOne();
+            AFinishedGame_HasNoLeverage();
         }
     }
 }

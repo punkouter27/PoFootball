@@ -41,8 +41,7 @@ namespace PoFootball.Tests
                     defense, slotIndex - Systems_FormationBook.SLOTS_PER_SIDE);
         }
 
-        [Test]
-        public void SlotCount_IsTwoFullSquads()
+        private void SlotCount_IsTwoFullSquads()
         {
             Assert.That(Systems_Formation.SlotCount, Is.EqualTo(Systems_PlayerRegistry.CAPACITY));
             Assert.That(Systems_Formation.SlotCount, Is.EqualTo(22));
@@ -53,8 +52,7 @@ namespace PoFootball.Tests
         /// row and the lookup throws an IndexOutOfRange on a random play hours into
         /// a run, which is the worst possible time to find out.
         /// </summary>
-        [Test]
-        public void EveryFormation_HasATable()
+        private void EveryFormation_HasATable()
         {
             Assert.That(
                 Systems_FormationBook.OffensiveFormationCount,
@@ -70,15 +68,13 @@ namespace PoFootball.Tests
         /// pairings — the same check the episode director runs on a development
         /// build, asserted here so it fails in CI rather than on a phone.
         /// </summary>
-        [Test]
-        public void TheBook_ValidatesItself()
+        private void TheBook_ValidatesItself()
         {
             Assert.That(Systems_FormationBook.Validate(), Is.Null);
         }
 
         /// <summary>Acceptance criterion #12, across every pairing.</summary>
-        [Test]
-        public void EverySlotPair_IsAtLeastMinimumSeparationApart()
+        private void EverySlotPair_IsAtLeastMinimumSeparationApart()
         {
             foreach (Systems_OffensiveFormation offense in OffensiveFormations)
             {
@@ -113,8 +109,7 @@ namespace PoFootball.Tests
         /// slot 9 is, every agent keeps its index and gets a different body — the
         /// game still runs and the whole squad is one seat out of place.
         /// </summary>
-        [Test]
-        public void EveryFormation_UsesTheSameRolesInTheSameOrder()
+        private void EveryFormation_UsesTheSameRolesInTheSameOrder()
         {
             foreach (Systems_OffensiveFormation offense in OffensiveFormations)
             {
@@ -140,8 +135,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void Slots_AreElevenOffenceThenElevenDefence()
+        private void Slots_AreElevenOffenceThenElevenDefence()
         {
             for (int index = 0; index < Systems_RoleTable.SQUAD_SIZE; index++)
             {
@@ -162,16 +156,14 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void TheQuarterbackTakesTheSnap()
+        private void TheQuarterbackTakesTheSnap()
         {
             Assert.That(
                 Systems_Formation.RoleFor(Systems_Formation.QUARTERBACK_SLOT_INDEX),
                 Is.EqualTo(Systems_PlayerRole.Quarterback));
         }
 
-        [Test]
-        public void HandoffTargetSlots_PointAtTheTwoBacks()
+        private void HandoffTargetSlots_PointAtTheTwoBacks()
         {
             Assert.That(
                 Systems_Formation.RoleFor(Systems_Formation.FULLBACK_SLOT_INDEX),
@@ -195,8 +187,7 @@ namespace PoFootball.Tests
         ///
         /// So the invariant is the distance, not the shared lane.
         /// </summary>
-        [Test]
-        public void BothBacks_LineUpWithinHandoffReachOfTheQuarterback()
+        private void BothBacks_LineUpWithinHandoffReachOfTheQuarterback()
         {
             foreach (Systems_OffensiveFormation offense in OffensiveFormations)
             {
@@ -228,8 +219,7 @@ namespace PoFootball.Tests
                 + "so a run called to him cannot be handed off");
         }
 
-        [Test]
-        public void Offense_LinesUpBehindTheLine_DefenseInFront()
+        private void Offense_LinesUpBehindTheLine_DefenseInFront()
         {
             foreach (Systems_OffensiveFormation offense in OffensiveFormations)
             {
@@ -258,8 +248,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void RoleCounts_MatchARealElevenManFormation()
+        private void RoleCounts_MatchARealElevenManFormation()
         {
             int[] counts = new int[Systems_RoleTable.ROLE_COUNT];
 
@@ -280,8 +269,7 @@ namespace PoFootball.Tests
             Assert.That(counts[(int)Systems_PlayerRole.Safety], Is.EqualTo(2));
         }
 
-        [Test]
-        public void EverySlot_StartsInsideTheSidelines_AtAnyLegalLineOfScrimmage()
+        private void EverySlot_StartsInsideTheSidelines_AtAnyLegalLineOfScrimmage()
         {
             float[] linesOfScrimmage =
             {
@@ -327,8 +315,7 @@ namespace PoFootball.Tests
         /// while a split end runs free is the exact bug a hand-written coverage
         /// table produces, and it is invisible until someone watches the play.
         /// </summary>
-        [Test]
-        public void EveryCoverageAssignment_IsAnEligibleReceiver_CoveredOnce()
+        private void EveryCoverageAssignment_IsAnEligibleReceiver_CoveredOnce()
         {
             foreach (Systems_DefensiveFormation defense in DefensiveFormations)
             {
@@ -377,8 +364,7 @@ namespace PoFootball.Tests
         /// eligible receiver and that nobody is double-covered — both of which an
         /// empty table passes trivially.
         /// </summary>
-        [Test]
-        public void EveryDefense_CoversBothSplitEndsAndTheTightEnd()
+        private void EveryDefense_CoversBothSplitEndsAndTheTightEnd()
         {
             int[] eligibles =
             {
@@ -412,6 +398,30 @@ namespace PoFootball.Tests
                         + "simulation has no zone drops, so nobody guards him at all");
                 }
             }
+        }
+
+        [Test]
+        public void Systems_Formation_Group1()
+        {
+            SlotCount_IsTwoFullSquads();
+            EveryFormation_HasATable();
+            TheBook_ValidatesItself();
+            EverySlotPair_IsAtLeastMinimumSeparationApart();
+            EveryFormation_UsesTheSameRolesInTheSameOrder();
+            Slots_AreElevenOffenceThenElevenDefence();
+            TheQuarterbackTakesTheSnap();
+        }
+
+        [Test]
+        public void Systems_Formation_Group2()
+        {
+            HandoffTargetSlots_PointAtTheTwoBacks();
+            BothBacks_LineUpWithinHandoffReachOfTheQuarterback();
+            Offense_LinesUpBehindTheLine_DefenseInFront();
+            RoleCounts_MatchARealElevenManFormation();
+            EverySlot_StartsInsideTheSidelines_AtAnyLegalLineOfScrimmage();
+            EveryCoverageAssignment_IsAnEligibleReceiver_CoveredOnce();
+            EveryDefense_CoversBothSplitEndsAndTheTightEnd();
         }
     }
 }

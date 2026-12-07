@@ -14,8 +14,7 @@ namespace PoFootball.Tests
         /// optimum instead of competing, and the ELO curves would stop meaning
         /// anything.
         /// </summary>
-        [Test]
-        public void TerminalReward_IsZeroSumForEveryOutcome()
+        private void TerminalReward_IsZeroSumForEveryOutcome()
         {
             float[] yardages = { -20f, -1f, 0f, 1f, 45f };
             bool[] completions = { false, true };
@@ -43,8 +42,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void Touchdown_IsTheBestOutcomeForTheOffense()
+        private void Touchdown_IsTheBestOutcomeForTheOffense()
         {
             float touchdown = Reward_Terminal.For(Systems_TeamSide.Offense, Systems_PlayOutcome.Touchdown, 40f, false);
             float tackle = Reward_Terminal.For(Systems_TeamSide.Offense, Systems_PlayOutcome.Tackle, 4f, false);
@@ -55,8 +53,7 @@ namespace PoFootball.Tests
             Assert.That(touchdown, Is.GreaterThan(0f));
         }
 
-        [Test]
-        public void TackleBehindTheLine_HurtsTheOffenseMoreThanATackleAfterAGain()
+        private void TackleBehindTheLine_HurtsTheOffenseMoreThanATackleAfterAGain()
         {
             float forLoss = Reward_Terminal.For(Systems_TeamSide.Offense, Systems_PlayOutcome.Tackle, -3f, false);
             float afterGain = Reward_Terminal.For(Systems_TeamSide.Offense, Systems_PlayOutcome.Tackle, 6f, false);
@@ -70,8 +67,7 @@ namespace PoFootball.Tests
         /// ended there. The time cost is not counted here, so equality is enough:
         /// it only ever makes the stall worse.
         /// </summary>
-        [Test]
-        public void RunningOutTheClock_IsNoCheaperThanBeingTackled()
+        private void RunningOutTheClock_IsNoCheaperThanBeingTackled()
         {
             float timeout = Reward_Terminal.For(
                 Systems_TeamSide.Offense, Systems_PlayOutcome.TimeExpired, 4f, false);
@@ -81,8 +77,7 @@ namespace PoFootball.Tests
             Assert.That(timeout, Is.LessThanOrEqualTo(tackle));
         }
 
-        [Test]
-        public void ReachingTheLineToGain_PaysOnATackle()
+        private void ReachingTheLineToGain_PaysOnATackle()
         {
             float converted = Reward_Terminal.For(
                 Systems_TeamSide.Offense, Systems_PlayOutcome.Tackle, 11f, false, true);
@@ -102,8 +97,7 @@ namespace PoFootball.Tests
         /// a tackle LESS the stall charge, because with the time cost on the offense
         /// alone, equality left the defense indifferent and football_base32 stalled.
         /// </summary>
-        [Test]
-        public void RunningOutTheClock_IsATackleForTheOffenseAndWorseForTheDefense()
+        private void RunningOutTheClock_IsATackleForTheOffenseAndWorseForTheDefense()
         {
             foreach (float netYards in new[] { -3f, 4f, 11f })
             {
@@ -132,8 +126,7 @@ namespace PoFootball.Tests
         /// The stall charge must make the defense prefer the stop without making a
         /// stall worse for it than giving up a first down on the same play.
         /// </summary>
-        [Test]
-        public void StallCharge_IsPositiveAndBelowAFirstDown()
+        private void StallCharge_IsPositiveAndBelowAFirstDown()
         {
             Assert.That(Systems_SimConstants.STALL_DEFENSE_CHARGE, Is.GreaterThan(0f));
             Assert.That(Systems_SimConstants.STALL_DEFENSE_CHARGE, Is.LessThan(Systems_SimConstants.FIRST_DOWN_REWARD));
@@ -144,8 +137,7 @@ namespace PoFootball.Tests
         /// The best ordinary play — a completion past the sticks — must still be
         /// worth less than scoring, or a drive has no reason to finish.
         /// </summary>
-        [Test]
-        public void ACompletionForAFirstDown_IsStillWorthLessThanATouchdown()
+        private void ACompletionForAFirstDown_IsStillWorthLessThanATouchdown()
         {
             float bestStop = Reward_Terminal.For(
                 Systems_TeamSide.Offense, Systems_PlayOutcome.Tackle, 30f, true, true);
@@ -159,8 +151,7 @@ namespace PoFootball.Tests
         /// The floor under COMPLETION_REWARD. Below it the offense is paid more for
         /// throwing the ball into the ground than for a short catch.
         /// </summary>
-        [Test]
-        public void AShortCompletionThatIsTackled_BeatsAnIncompletion()
+        private void AShortCompletionThatIsTackled_BeatsAnIncompletion()
         {
             float completedForNothing = Reward_Terminal.For(
                 Systems_TeamSide.Offense, Systems_PlayOutcome.Tackle, 0f, true);
@@ -170,16 +161,14 @@ namespace PoFootball.Tests
             Assert.That(completedForNothing, Is.GreaterThan(incompletion));
         }
 
-        [Test]
-        public void NoOutcome_PaysNothing()
+        private void NoOutcome_PaysNothing()
         {
             Assert.That(
                 Reward_Terminal.For(Systems_TeamSide.Offense, Systems_PlayOutcome.None, 10f, false),
                 Is.EqualTo(0f));
         }
 
-        [Test]
-        public void ForwardProgress_PaysTheOffenseAndCostsTheDefense()
+        private void ForwardProgress_PaysTheOffenseAndCostsTheDefense()
         {
             float offense = Reward_Progress.PerTick(Systems_TeamSide.Offense, 1f);
             float defense = Reward_Progress.PerTick(Systems_TeamSide.Defense, 1f);
@@ -192,32 +181,28 @@ namespace PoFootball.Tests
         /// The anti-stalling guarantee: with the ball going nowhere the offense
         /// must still be losing something, or doing nothing becomes free.
         /// </summary>
-        [Test]
-        public void StandingStill_CostsTheOffense()
+        private void StandingStill_CostsTheOffense()
         {
             float offense = Reward_Progress.PerTick(Systems_TeamSide.Offense, 0f);
 
             Assert.That(offense, Is.LessThan(0f));
         }
 
-        [Test]
-        public void StandingStill_IsNeutralForTheDefense()
+        private void StandingStill_IsNeutralForTheDefense()
         {
             Assert.That(
                 Reward_Progress.PerTick(Systems_TeamSide.Defense, 0f),
                 Is.EqualTo(0f).Within(1e-6f));
         }
 
-        [Test]
-        public void LosingGround_PaysTheDefense()
+        private void LosingGround_PaysTheDefense()
         {
             Assert.That(
                 Reward_Progress.PerTick(Systems_TeamSide.Defense, -2f),
                 Is.GreaterThan(0f));
         }
 
-        [Test]
-        public void DenseRewardOverAWholePlay_DoesNotDwarfTheTerminalReward()
+        private void DenseRewardOverAWholePlay_DoesNotDwarfTheTerminalReward()
         {
             // A tackle after a typical gain should still be a meaningful share of
             // the play's total signal. If dense yardage overwhelms it, the policy
@@ -248,8 +233,7 @@ namespace PoFootball.Tests
         /// A regression guard that only samples the typical case cannot see a
         /// problem that only exists in the tail.
         /// </summary>
-        [Test]
-        public void ScoringAlwaysOutweighsTheGroundCoveredToReachIt()
+        private void ScoringAlwaysOutweighsTheGroundCoveredToReachIt()
         {
             // The longest drive the field allows.
             const float fullFieldYards = 100f;
@@ -266,15 +250,13 @@ namespace PoFootball.Tests
 
         // --- Play-call diversity ---------------------------------------------
 
-        [Test]
-        public void CallRepetition_IsFreeAtAnEvenSplit()
+        private void CallRepetition_IsFreeAtAnEvenSplit()
         {
             Assert.That(Reward_Call.Repetition(Reward_Call.EVEN_SHARE), Is.Zero);
             Assert.That(Reward_Call.Repetition(0f), Is.Zero);
         }
 
-        [Test]
-        public void CallRepetition_CostsMoreTheMoreOneCallIsRepeated()
+        private void CallRepetition_CostsMoreTheMoreOneCallIsRepeated()
         {
             float half = Reward_Call.Repetition(0.5f);
             float collapsed = Reward_Call.Repetition(0.99f);
@@ -290,8 +272,7 @@ namespace PoFootball.Tests
         /// is decoration. Priced against a routine gain under the corrected yardage
         /// scale — not against a breakaway, which the policy should still chase.
         /// </summary>
-        [Test]
-        public void CallRepetition_AtCollapseOutweighsARoutineGain()
+        private void CallRepetition_AtCollapseOutweighsARoutineGain()
         {
             const float routineGainYards = 6f;
 
@@ -304,8 +285,7 @@ namespace PoFootball.Tests
                 + "quarterback can pay the penalty out of petty cash");
         }
 
-        [Test]
-        public void CallShare_IgnoresNoneAndReportsTheRest()
+        private void CallShare_IgnoresNoneAndReportsTheRest()
         {
             int[] counts = new int[Sensor_FootballState.PLAY_CALL_BRANCH_SIZE];
             counts[(int)Systems_PlayCall.None] = 50;
@@ -318,8 +298,7 @@ namespace PoFootball.Tests
                 Is.EqualTo(0.75f).Within(1e-5f));
         }
 
-        [Test]
-        public void CallShare_IsZeroBeforeAnythingHasBeenCalled()
+        private void CallShare_IsZeroBeforeAnythingHasBeenCalled()
         {
             int[] counts = new int[Sensor_FootballState.PLAY_CALL_BRANCH_SIZE];
 
@@ -340,8 +319,7 @@ namespace PoFootball.Tests
         /// row to abandon the passing game outright, for a different reason than
         /// base03 did.
         /// </summary>
-        [Test]
-        public void Passing_IsWorthAttemptingAtAReachableCompletionRate()
+        private void Passing_IsWorthAttemptingAtAReachableCompletionRate()
         {
             const float completionRate = 0.35f;
             const float interceptionRate = 0.15f;
@@ -369,8 +347,7 @@ namespace PoFootball.Tests
         /// so throwing was strictly dominated before aim could possibly have been
         /// learned and Call/Pass sat at 0.000 for the whole run.
         /// </summary>
-        [Test]
-        public void CompletingAPass_PaysTheOffense()
+        private void CompletingAPass_PaysTheOffense()
         {
             float completed = Reward_Terminal.For(
                 Systems_TeamSide.Offense, Systems_PlayOutcome.Tackle, 8f, true);
@@ -382,8 +359,7 @@ namespace PoFootball.Tests
                 "a completed pass pays the offense nothing over an identical run");
         }
 
-        [Test]
-        public void CompletionIsWorthMoreThanAnIncompletionCosts()
+        private void CompletionIsWorthMoreThanAnIncompletionCosts()
         {
             Assert.That(
                 Systems_SimConstants.COMPLETION_REWARD,
@@ -392,8 +368,7 @@ namespace PoFootball.Tests
                 + "never to throw long before it could learn to throw accurately");
         }
 
-        [Test]
-        public void AnIncompletion_CostsNoMoreThanBeingTackledForNoGain()
+        private void AnIncompletion_CostsNoMoreThanBeingTackledForNoGain()
         {
             float incompletion = Reward_Terminal.For(
                 Systems_TeamSide.Offense, Systems_PlayOutcome.Incompletion, 0f, false);
@@ -415,8 +390,7 @@ namespace PoFootball.Tests
         /// AND two points, so anything that ranked them equal was mispricing the
         /// difference between losing possession and being scored on.
         /// </summary>
-        [Test]
-        public void ASafety_IsTheWorstOutcomeForTheOffense()
+        private void ASafety_IsTheWorstOutcomeForTheOffense()
         {
             float safety = Reward_Terminal.For(
                 Systems_TeamSide.Offense, Systems_PlayOutcome.Safety, 12f, false);
@@ -437,8 +411,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void AnInterception_IsTheWorstOutcomeShortOfASafety()
+        private void AnInterception_IsTheWorstOutcomeShortOfASafety()
         {
             float interception = Reward_Terminal.For(
                 Systems_TeamSide.Offense, Systems_PlayOutcome.Interception, 12f, false);
@@ -466,8 +439,7 @@ namespace PoFootball.Tests
         /// avoid the right decision — which is how you end up with a policy going for
         /// it on 4th and 12 from its own 15.
         /// </summary>
-        [Test]
-        public void Punting_CostsFarLessThanTurningTheBallOver()
+        private void Punting_CostsFarLessThanTurningTheBallOver()
         {
             float punt = Reward_Terminal.For(
                 Systems_TeamSide.Offense, Systems_PlayOutcome.Punt, 0f, false);
@@ -487,8 +459,7 @@ namespace PoFootball.Tests
         /// Three points must stay clearly worth less than seven, or a policy learns
         /// to stop driving at the twenty and take the kick every time.
         /// </summary>
-        [Test]
-        public void AFieldGoal_PaysWellBelowATouchdown()
+        private void AFieldGoal_PaysWellBelowATouchdown()
         {
             float fieldGoal = Reward_Terminal.For(
                 Systems_TeamSide.Offense, Systems_PlayOutcome.FieldGoalGood, 0f, false);
@@ -513,8 +484,7 @@ namespace PoFootball.Tests
         /// shaped term worth more than a touchdown is one the policy will farm
         /// instead of playing the game.
         /// </summary>
-        [Test]
-        public void RoleShapedTerms_CannotOutweighTheTerminalRewardOverAWholePlay()
+        private void RoleShapedTerms_CannotOutweighTheTerminalRewardOverAWholePlay()
         {
             float ticks = Systems_PlayModel.MAX_PHYSICS_TICKS;
 
@@ -534,8 +504,7 @@ namespace PoFootball.Tests
         /// the player earning it is paid to make the play last. The block term did
         /// exactly that at 0.00025 against a 0.0002 time cost.
         /// </summary>
-        [Test]
-        public void NoShapedOffensiveTerm_OutpaysTheTimeCost()
+        private void NoShapedOffensiveTerm_OutpaysTheTimeCost()
         {
             float timeCostPerTick =
                 -Systems_SimConstants.TIME_COST_PER_DECISION / Systems_SimConstants.DECISION_PERIOD;
@@ -553,8 +522,7 @@ namespace PoFootball.Tests
         /// forty-yard heave worth +0.30 to the offense — more than any run that
         /// ended in a tackle short of forty yards.
         /// </summary>
-        [Test]
-        public void APassInTheAir_IsNotPaidAsProgress()
+        private void APassInTheAir_IsNotPaidAsProgress()
         {
             Assert.That(Reward_Progress.CountsAsProgress(Systems_BallState.InFlight), Is.False);
             Assert.That(Reward_Progress.CountsAsProgress(Systems_BallState.Held), Is.True);
@@ -566,8 +534,7 @@ namespace PoFootball.Tests
         /// line, after a throw, after the window or after a turnover it is
         /// ordinary progress again.
         /// </summary>
-        [Test]
-        public void TheDropback_IsNotChargedTickByTick()
+        private void TheDropback_IsNotChargedTickByTick()
         {
             const float line = 30f;
             int inWindow = Systems_SimConstants.THROW_WINDOW_TICKS;
@@ -580,8 +547,7 @@ namespace PoFootball.Tests
             Assert.That(Reward_Progress.HoldsBaselineInBackfield(false, false, false, inWindow, line - 6f, line), Is.False);
         }
 
-        [Test]
-        public void Block_PaysOnlyWhenTheBlockerIsBetweenTheRusherAndTheBall()
+        private void Block_PaysOnlyWhenTheBlockerIsBetweenTheRusherAndTheBall()
         {
             Vector2 rusher = new Vector2(0f, 0f);
             Vector2 ball = new Vector2(0f, -4f);
@@ -596,8 +562,7 @@ namespace PoFootball.Tests
             Assert.That(beaten, Is.EqualTo(0f));
         }
 
-        [Test]
-        public void Block_PaysNothingBeyondEngageRange()
+        private void Block_PaysNothingBeyondEngageRange()
         {
             Vector2 rusher = Vector2.zero;
             Vector2 ball = new Vector2(0f, -10f);
@@ -612,8 +577,7 @@ namespace PoFootball.Tests
         /// Separation saturates so a receiver cannot farm it by running to an empty
         /// corner of the field and standing there.
         /// </summary>
-        [Test]
-        public void Separation_SaturatesBeyondItsRange()
+        private void Separation_SaturatesBeyondItsRange()
         {
             float atRange = Reward_Role.Separation(
                 Systems_SimConstants.SEPARATION_SATURATION_RANGE);
@@ -628,8 +592,7 @@ namespace PoFootball.Tests
         /// The negative half is the half that matters: a purely positive pursuit
         /// term is satisfied by a defender who stands still and waits.
         /// </summary>
-        [Test]
-        public void Pursuit_PaysForClosingAndCostsForRetreating()
+        private void Pursuit_PaysForClosingAndCostsForRetreating()
         {
             Assert.That(Reward_Role.Pursuit(1f), Is.GreaterThan(0f));
             Assert.That(Reward_Role.Pursuit(-1f), Is.LessThan(0f));
@@ -639,8 +602,7 @@ namespace PoFootball.Tests
         // --- The defense's intercept shaping (football_base24) -----------------
 
         /// <summary>Running straight at each other at 5 m/s each from 20 m: 2 s.</summary>
-        [Test]
-        public void InterceptSeconds_HeadOn_IsDistanceOverClosingSpeed()
+        private void InterceptSeconds_HeadOn_IsDistanceOverClosingSpeed()
         {
             float seconds = Reward_Role.InterceptSeconds(
                 Vector2.zero, 5f, new Vector2(0f, 20f), new Vector2(0f, -5f));
@@ -649,8 +611,7 @@ namespace PoFootball.Tests
         }
 
         /// <summary>A 6 m/s defender behind a 4 m/s carrier 10 m ahead: 5 s.</summary>
-        [Test]
-        public void InterceptSeconds_ChaseFromBehind_IsGapOverSpeedDifference()
+        private void InterceptSeconds_ChaseFromBehind_IsGapOverSpeedDifference()
         {
             float seconds = Reward_Role.InterceptSeconds(
                 Vector2.zero, 6f, new Vector2(0f, 10f), new Vector2(0f, 4f));
@@ -662,8 +623,7 @@ namespace PoFootball.Tests
         /// A faster carrier running away can never be met — and an equal-speed one
         /// running away cannot either, which is the case the linear branch exists for.
         /// </summary>
-        [Test]
-        public void InterceptSeconds_ARunnerPullingAway_IsOutOfReach()
+        private void InterceptSeconds_ARunnerPullingAway_IsOutOfReach()
         {
             Assert.That(
                 float.IsPositiveInfinity(Reward_Role.InterceptSeconds(
@@ -682,8 +642,7 @@ namespace PoFootball.Tests
         /// covers exactly s t to reach where the carrier is at t), and it is sooner
         /// than chasing the carrier's current spot would suggest is possible at all.
         /// </summary>
-        [Test]
-        public void InterceptSeconds_ACrossingCarrier_MeetsAtTheSolvedPoint()
+        private void InterceptSeconds_ACrossingCarrier_MeetsAtTheSolvedPoint()
         {
             Vector2 carrier = new Vector2(-10f, 10f);
             Vector2 velocity = new Vector2(7f, 0f);
@@ -703,8 +662,7 @@ namespace PoFootball.Tests
         /// one who stays out of reach earns exactly nothing — no drip for standing
         /// off, the habit base22's defense had.
         /// </summary>
-        [Test]
-        public void InterceptShaping_PaysTheCutCostsTheRetreatAndIgnoresTheDistant()
+        private void InterceptShaping_PaysTheCutCostsTheRetreatAndIgnoresTheDistant()
         {
             Vector2 carrier = new Vector2(0f, 20f);
             Vector2 velocity = new Vector2(0f, -4f);
@@ -731,8 +689,7 @@ namespace PoFootball.Tests
         /// under a quarter of a touchdown and well under a tackle, like every other
         /// shaped term (see RoleShapedTerms_CannotOutweighTheTerminalRewardOverAWholePlay).
         /// </summary>
-        [Test]
-        public void InterceptPotential_IsBoundedWellBelowATackle()
+        private void InterceptPotential_IsBoundedWellBelowATackle()
         {
             float onTheBall = Reward_Role.InterceptPotential(0f);
 
@@ -744,8 +701,7 @@ namespace PoFootball.Tests
                 Is.EqualTo(0f));
         }
 
-        [Test]
-        public void RoleClassification_DoesNotOverlap()
+        private void RoleClassification_DoesNotOverlap()
         {
             foreach (Systems_PlayerRole role in System.Enum.GetValues(typeof(Systems_PlayerRole)))
             {
@@ -777,8 +733,7 @@ namespace PoFootball.Tests
                 offenseFouls, 0, defenseFouls, 0, receivingYardLine, kickNetYards);
         }
 
-        [Test]
-        public void APickSix_CostsTheOffenseMoreThanATouchdownPays()
+        private void APickSix_CostsTheOffenseMoreThanATouchdownPays()
         {
             float pickSix = Reward_Terminal.For(
                 Systems_TeamSide.Offense,
@@ -791,8 +746,7 @@ namespace PoFootball.Tests
             Assert.That(-pickSix, Is.GreaterThan(touchdown));
         }
 
-        [Test]
-        public void AReturnedInterception_CostsMoreThanOneDownedOnTheSpot()
+        private void AReturnedInterception_CostsMoreThanOneDownedOnTheSpot()
         {
             float returned = Reward_Terminal.For(
                 Systems_TeamSide.Offense,
@@ -807,8 +761,7 @@ namespace PoFootball.Tests
             Assert.That(returned, Is.LessThan(downed));
         }
 
-        [Test]
-        public void AFlag_CostsTheSideThatDrewItWhatItPaysTheOther()
+        private void AFlag_CostsTheSideThatDrewItWhatItPaysTheOther()
         {
             float clean = Reward_Terminal.For(
                 Systems_TeamSide.Offense,
@@ -828,8 +781,7 @@ namespace PoFootball.Tests
             Assert.That(defenseFlagged, Is.EqualTo(-clean - Systems_SimConstants.FOUL_REWARD).Within(1e-5f));
         }
 
-        [Test]
-        public void ABetterPunt_PaysTheCoverTeamMore()
+        private void ABetterPunt_PaysTheCoverTeamMore()
         {
             float short_ = Reward_Terminal.For(
                 Systems_TeamSide.Offense,
@@ -844,8 +796,7 @@ namespace PoFootball.Tests
             Assert.That(long_, Is.GreaterThan(short_));
         }
 
-        [Test]
-        public void AKickoffPinnedInsideTheTwenty_BeatsATouchbackForTheKickers()
+        private void AKickoffPinnedInsideTheTwenty_BeatsATouchbackForTheKickers()
         {
             float pinned = Reward_Terminal.For(
                 Systems_TeamSide.Offense,
@@ -860,8 +811,7 @@ namespace PoFootball.Tests
             Assert.That(pinned, Is.GreaterThan(touchback));
         }
 
-        [Test]
-        public void AKickFieldPositionTerm_NeverOutweighsAScore()
+        private void AKickFieldPositionTerm_NeverOutweighsAScore()
         {
             float bestKickoff = Reward_Terminal.For(
                 Systems_TeamSide.Offense,
@@ -871,8 +821,7 @@ namespace PoFootball.Tests
             Assert.That(bestKickoff, Is.LessThan(Systems_SimConstants.FIELD_GOAL_REWARD));
         }
 
-        [Test]
-        public void ATry_PaysLessThanTheTouchdownBeforeIt()
+        private void ATry_PaysLessThanTheTouchdownBeforeIt()
         {
             float twoPoint = Reward_Terminal.For(
                 Systems_TeamSide.Offense,
@@ -893,8 +842,7 @@ namespace PoFootball.Tests
         /// Interfering with a receiver must never be cheaper than letting him catch
         /// it: a game hands over the catch, the spot and a first down anyway.
         /// </summary>
-        [Test]
-        public void PassInterference_CostsTheDefenseMoreThanTheCatchItStopped()
+        private void PassInterference_CostsTheDefenseMoreThanTheCatchItStopped()
         {
             float lineOfScrimmage = 0f;
             Systems_Foul interference = new Systems_Foul(
@@ -911,8 +859,7 @@ namespace PoFootball.Tests
         }
 
         /// <summary>Holding that sprang a run past the sticks gives the first down back.</summary>
-        [Test]
-        public void OffensiveHoldingOnAPlayThatMovedTheChains_CostsTheFirstDown()
+        private void OffensiveHoldingOnAPlayThatMovedTheChains_CostsTheFirstDown()
         {
             Systems_Foul holding = new Systems_Foul(
                 Systems_FoulType.OffensiveHolding, Systems_TeamSide.Offense, 2, 0f, 40);
@@ -925,8 +872,7 @@ namespace PoFootball.Tests
         }
 
         /// <summary>No flag is cheaper than the old flat price.</summary>
-        [Test]
-        public void EveryFoul_CostsAtLeastTheFlatPrice()
+        private void EveryFoul_CostsAtLeastTheFlatPrice()
         {
             foreach (Systems_FoulType type in System.Enum.GetValues(typeof(Systems_FoulType)))
             {
@@ -939,8 +885,7 @@ namespace PoFootball.Tests
         }
 
         /// <summary>football_base28: roughing was priced to the defense as a group only.</summary>
-        [Test]
-        public void TheFouler_PaysForHisOwnFlag_AndNobodyElseDoes()
+        private void TheFouler_PaysForHisOwnFlag_AndNobodyElseDoes()
         {
             Systems_PlayModel play = new Systems_PlayModel();
             play.BeginEpisode(0f, 0f, 1, Systems_GameRules.YARDS_TO_GAIN);
@@ -957,6 +902,81 @@ namespace PoFootball.Tests
                 "a team-mate who did nothing pays nothing extra");
             Assert.That(Reward_Terminal.OwnFouls(play, 15, Systems_TeamSide.Offense), Is.EqualTo(0f),
                 "the same slot on the other side is not him");
+        }
+
+        [Test]
+        public void Reward__Group1()
+        {
+            TerminalReward_IsZeroSumForEveryOutcome();
+            Touchdown_IsTheBestOutcomeForTheOffense();
+            TackleBehindTheLine_HurtsTheOffenseMoreThanATackleAfterAGain();
+            RunningOutTheClock_IsNoCheaperThanBeingTackled();
+            ReachingTheLineToGain_PaysOnATackle();
+            RunningOutTheClock_IsATackleForTheOffenseAndWorseForTheDefense();
+            StallCharge_IsPositiveAndBelowAFirstDown();
+            ACompletionForAFirstDown_IsStillWorthLessThanATouchdown();
+            AShortCompletionThatIsTackled_BeatsAnIncompletion();
+            NoOutcome_PaysNothing();
+            ForwardProgress_PaysTheOffenseAndCostsTheDefense();
+            StandingStill_CostsTheOffense();
+            StandingStill_IsNeutralForTheDefense();
+            LosingGround_PaysTheDefense();
+        }
+
+        [Test]
+        public void Reward__Group2()
+        {
+            DenseRewardOverAWholePlay_DoesNotDwarfTheTerminalReward();
+            ScoringAlwaysOutweighsTheGroundCoveredToReachIt();
+            CallRepetition_IsFreeAtAnEvenSplit();
+            CallRepetition_CostsMoreTheMoreOneCallIsRepeated();
+            CallRepetition_AtCollapseOutweighsARoutineGain();
+            CallShare_IgnoresNoneAndReportsTheRest();
+            CallShare_IsZeroBeforeAnythingHasBeenCalled();
+            Passing_IsWorthAttemptingAtAReachableCompletionRate();
+            CompletingAPass_PaysTheOffense();
+            CompletionIsWorthMoreThanAnIncompletionCosts();
+            AnIncompletion_CostsNoMoreThanBeingTackledForNoGain();
+            ASafety_IsTheWorstOutcomeForTheOffense();
+            AnInterception_IsTheWorstOutcomeShortOfASafety();
+            Punting_CostsFarLessThanTurningTheBallOver();
+        }
+
+        [Test]
+        public void Reward__Group3()
+        {
+            AFieldGoal_PaysWellBelowATouchdown();
+            RoleShapedTerms_CannotOutweighTheTerminalRewardOverAWholePlay();
+            NoShapedOffensiveTerm_OutpaysTheTimeCost();
+            APassInTheAir_IsNotPaidAsProgress();
+            TheDropback_IsNotChargedTickByTick();
+            Block_PaysOnlyWhenTheBlockerIsBetweenTheRusherAndTheBall();
+            Block_PaysNothingBeyondEngageRange();
+            Separation_SaturatesBeyondItsRange();
+            Pursuit_PaysForClosingAndCostsForRetreating();
+            InterceptSeconds_HeadOn_IsDistanceOverClosingSpeed();
+            InterceptSeconds_ChaseFromBehind_IsGapOverSpeedDifference();
+            InterceptSeconds_ARunnerPullingAway_IsOutOfReach();
+            InterceptSeconds_ACrossingCarrier_MeetsAtTheSolvedPoint();
+            InterceptShaping_PaysTheCutCostsTheRetreatAndIgnoresTheDistant();
+        }
+
+        [Test]
+        public void Reward__Group4()
+        {
+            InterceptPotential_IsBoundedWellBelowATackle();
+            RoleClassification_DoesNotOverlap();
+            APickSix_CostsTheOffenseMoreThanATouchdownPays();
+            AReturnedInterception_CostsMoreThanOneDownedOnTheSpot();
+            AFlag_CostsTheSideThatDrewItWhatItPaysTheOther();
+            ABetterPunt_PaysTheCoverTeamMore();
+            AKickoffPinnedInsideTheTwenty_BeatsATouchbackForTheKickers();
+            AKickFieldPositionTerm_NeverOutweighsAScore();
+            ATry_PaysLessThanTheTouchdownBeforeIt();
+            PassInterference_CostsTheDefenseMoreThanTheCatchItStopped();
+            OffensiveHoldingOnAPlayThatMovedTheChains_CostsTheFirstDown();
+            EveryFoul_CostsAtLeastTheFlatPrice();
+            TheFouler_PaysForHisOwnFlag_AndNobodyElseDoes();
         }
     }
 }

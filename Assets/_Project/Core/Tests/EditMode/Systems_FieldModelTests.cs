@@ -8,14 +8,12 @@ namespace PoFootball.Tests
     {
         private Systems_FieldModel _field;
 
-        [SetUp]
-        public void SetUp()
+        private void SetUp()
         {
             _field = new Systems_FieldModel();
         }
 
-        [Test]
-        public void Dimensions_MatchARegulationField()
+        private void Dimensions_MatchARegulationField()
         {
             Assert.That(Systems_FieldModel.PLAYING_LENGTH, Is.EqualTo(91.44f).Within(0.01f));
             Assert.That(Systems_FieldModel.TOTAL_LENGTH, Is.EqualTo(109.73f).Within(0.02f));
@@ -23,8 +21,7 @@ namespace PoFootball.Tests
             Assert.That(Systems_FieldModel.END_ZONE_DEPTH, Is.EqualTo(9.144f).Within(0.01f));
         }
 
-        [Test]
-        public void LineOfScrimmageRange_SitsBetweenTheGoalLines()
+        private void LineOfScrimmageRange_SitsBetweenTheGoalLines()
         {
             Assert.That(
                 Systems_FieldModel.LOS_MIN_Y,
@@ -39,8 +36,7 @@ namespace PoFootball.Tests
         /// Supports acceptance criterion #14. The trainer config sets
         /// normalize: false, so anything leaving [-1, 1] here reaches the network raw.
         /// </summary>
-        [Test]
-        public void Normalization_StaysInRange_EvenWellOffTheField()
+        private void Normalization_StaysInRange_EvenWellOffTheField()
         {
             float[] wildY = { -500f, -60f, 0f, 60f, 500f };
             float[] wildX = { -500f, -30f, 0f, 30f, 500f };
@@ -58,31 +54,27 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void HasScored_OnlyPastTheAttackingGoalLine()
+        private void HasScored_OnlyPastTheAttackingGoalLine()
         {
             Assert.That(_field.HasScored(Systems_FieldModel.ATTACKING_GOAL_LINE_Y + 0.01f), Is.True);
             Assert.That(_field.HasScored(Systems_FieldModel.ATTACKING_GOAL_LINE_Y - 0.01f), Is.False);
             Assert.That(_field.HasScored(0f), Is.False);
         }
 
-        [Test]
-        public void Sidelines_AreDetectedOnBothEdges()
+        private void Sidelines_AreDetectedOnBothEdges()
         {
             Assert.That(Systems_FieldModel.IsOutsideSidelines(Systems_FieldModel.HALF_WIDTH + 0.01f), Is.True);
             Assert.That(Systems_FieldModel.IsOutsideSidelines(-Systems_FieldModel.HALF_WIDTH - 0.01f), Is.True);
             Assert.That(Systems_FieldModel.IsOutsideSidelines(0f), Is.False);
         }
 
-        [Test]
-        public void ExitingOwnEndZone_IsDetected()
+        private void ExitingOwnEndZone_IsDetected()
         {
             Assert.That(_field.HasExitedOwnEndZone(Systems_FieldModel.OWN_BACK_LINE_Y - 0.01f), Is.True);
             Assert.That(_field.HasExitedOwnEndZone(0f), Is.False);
         }
 
-        [Test]
-        public void YardsToGoal_IsZeroAtTheGoalLine_And100AtTheOwn()
+        private void YardsToGoal_IsZeroAtTheGoalLine_And100AtTheOwn()
         {
             Assert.That(
                 Systems_FieldModel.YardsToAttackingGoal(Systems_FieldModel.ATTACKING_GOAL_LINE_Y),
@@ -92,8 +84,7 @@ namespace PoFootball.Tests
                 Is.EqualTo(100f).Within(0.05f));
         }
 
-        [Test]
-        public void ClampToField_PullsAnyPointBackInsideTheBoundary()
+        private void ClampToField_PullsAnyPointBackInsideTheBoundary()
         {
             Vector2 clamped = Systems_FieldModel.ClampToField(new Vector2(999f, 999f));
 
@@ -104,6 +95,25 @@ namespace PoFootball.Tests
 
             Assert.That(clampedLow.x, Is.GreaterThanOrEqualTo(-Systems_FieldModel.HALF_WIDTH));
             Assert.That(clampedLow.y, Is.GreaterThanOrEqualTo(Systems_FieldModel.OWN_BACK_LINE_Y));
+        }
+
+        private void RunCase(System.Action body)
+        {
+            SetUp();
+            body();
+        }
+
+        [Test]
+        public void Systems_FieldModel_AllScenarios()
+        {
+            RunCase(() => Dimensions_MatchARegulationField());
+            RunCase(() => LineOfScrimmageRange_SitsBetweenTheGoalLines());
+            RunCase(() => Normalization_StaysInRange_EvenWellOffTheField());
+            RunCase(() => HasScored_OnlyPastTheAttackingGoalLine());
+            RunCase(() => Sidelines_AreDetectedOnBothEdges());
+            RunCase(() => ExitingOwnEndZone_IsDetected());
+            RunCase(() => YardsToGoal_IsZeroAtTheGoalLine_And100AtTheOwn());
+            RunCase(() => ClampToField_PullsAnyPointBackInsideTheBoundary());
         }
     }
 }

@@ -74,8 +74,7 @@ namespace PoFootball.Tests
             Systems_PlayKind.ExtraPoint,
         };
 
-        [Test]
-        public void EveryCallTheMaskEnables_IsACallThePlayModelLatches()
+        private void EveryCallTheMaskEnables_IsACallThePlayModelLatches()
         {
             bool[] enabled = new bool[Agent_ActionLegality.CALL_BRANCH_SIZE];
             int checkedCalls = 0;
@@ -111,8 +110,7 @@ namespace PoFootball.Tests
         /// refuses a pass, so the mask must not offer one — and must still offer
         /// every run, or the drill's dropback decision would have nothing to pick.
         /// </summary>
-        [Test]
-        public void InTheRunFitDrill_NoPassIsOffered_AndEveryRunLatches()
+        private void InTheRunFitDrill_NoPassIsOffered_AndEveryRunLatches()
         {
             bool[] enabled = new bool[Agent_ActionLegality.CALL_BRANCH_SIZE];
 
@@ -135,8 +133,7 @@ namespace PoFootball.Tests
             Assert.That(enabled[(int)Systems_PlayCall.KeepQuarterback], Is.True);
         }
 
-        [Test]
-        public void BeforeTheDropback_OnlyNoCallIsEnabled()
+        private void BeforeTheDropback_OnlyNoCallIsEnabled()
         {
             bool[] enabled = new bool[Agent_ActionLegality.CALL_BRANCH_SIZE];
             Systems_PlayModel play = PlayAt(0f, Systems_PlayKind.Scrimmage, 1,
@@ -152,8 +149,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void AFieldGoal_IsOnlyOfferedInRange()
+        private void AFieldGoal_IsOnlyOfferedInRange()
         {
             bool[] enabled = new bool[Agent_ActionLegality.CALL_BRANCH_SIZE];
 
@@ -172,8 +168,7 @@ namespace PoFootball.Tests
         /// with the aim downfield, and the one the handler now makes does not, for
         /// any aim at all.
         /// </summary>
-        [Test]
-        public void EveryReleaseTheMaskEnables_ThrowsOrPitches_WhateverTheAim()
+        private void EveryReleaseTheMaskEnables_ThrowsOrPitches_WhateverTheAim()
         {
             int directions = 16;
 
@@ -209,8 +204,7 @@ namespace PoFootball.Tests
         /// football_base26/27: the quarterback pitched 6-23 ticks after every snap,
         /// before his call latched, so no pass call could ever be thrown.
         /// </summary>
-        [Test]
-        public void TheQuarterback_CannotPitch_BeforeHisCallLatches()
+        private void TheQuarterback_CannotPitch_BeforeHisCallLatches()
         {
             // LatchCall(None) is refused, so this play is live with no call yet.
             Fixture before = new Fixture(Systems_PlayCall.None);
@@ -228,8 +222,7 @@ namespace PoFootball.Tests
                 Is.True, "once the call is made the option pitch is back on");
         }
 
-        [Test]
-        public void NoReleaseIsEnabled_ForAPlayerWithoutTheBall()
+        private void NoReleaseIsEnabled_ForAPlayerWithoutTheBall()
         {
             Fixture fixture = new Fixture(Systems_PlayCall.Pass);
             fixture.Quarterback.SetCarrier(false);
@@ -348,6 +341,18 @@ namespace PoFootball.Tests
                 Quarterback.SetCarrier(true);
                 Ball.ResetForSnap(Systems_Formation.QUARTERBACK_SLOT_INDEX, Quarterback.Position);
             }
+        }
+
+        [Test]
+        public void Agent_ActionLegality_AllScenarios()
+        {
+            EveryCallTheMaskEnables_IsACallThePlayModelLatches();
+            InTheRunFitDrill_NoPassIsOffered_AndEveryRunLatches();
+            BeforeTheDropback_OnlyNoCallIsEnabled();
+            AFieldGoal_IsOnlyOfferedInRange();
+            EveryReleaseTheMaskEnables_ThrowsOrPitches_WhateverTheAim();
+            TheQuarterback_CannotPitch_BeforeHisCallLatches();
+            NoReleaseIsEnabled_ForAPlayerWithoutTheBall();
         }
     }
 }

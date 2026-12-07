@@ -51,8 +51,7 @@ namespace PoFootball.Tests
         private Systems_PlayerRegistry _registry;
         private Systems_SpectatorSystem _spectator;
 
-        [SetUp]
-        public void SetUp()
+        private void SetUp()
         {
             _model = new Systems_SpectatorModel();
             _registry = new Systems_PlayerRegistry();
@@ -62,23 +61,20 @@ namespace PoFootball.Tests
             _registry.Register(1, new StubPlayer { Id = 1, Position = new Vector2(10f, 0f) });
         }
 
-        [TearDown]
-        public void TearDown()
+        private void TearDown()
         {
             // Systems_SimSpeedSystem writes the one global these tests can leave behind.
             Time.timeScale = 1f;
         }
 
-        [Test]
-        public void ATapNearAPlayer_FocusesTheNearestOne()
+        private void ATapNearAPlayer_FocusesTheNearestOne()
         {
             _spectator.TapAt(new Vector2(9f, 1f));
 
             Assert.That(_model.FocusedPlayerId, Is.EqualTo(1));
         }
 
-        [Test]
-        public void TappingTheFocusedPlayerAgain_LetsHimGo()
+        private void TappingTheFocusedPlayerAgain_LetsHimGo()
         {
             _spectator.TapAt(new Vector2(10f, 0f));
             _spectator.TapAt(new Vector2(10f, 0f));
@@ -86,8 +82,7 @@ namespace PoFootball.Tests
             Assert.That(_model.HasFocus, Is.False);
         }
 
-        [Test]
-        public void ATapOnOpenGrass_ClearsTheFocus()
+        private void ATapOnOpenGrass_ClearsTheFocus()
         {
             _spectator.TapAt(new Vector2(0f, 0f));
             Assert.That(_model.HasFocus, Is.True, "test premise");
@@ -97,16 +92,14 @@ namespace PoFootball.Tests
             Assert.That(_model.HasFocus, Is.False);
         }
 
-        [Test]
-        public void ATapJustOutsideThePickRadius_SelectsNobody()
+        private void ATapJustOutsideThePickRadius_SelectsNobody()
         {
             _spectator.TapAt(new Vector2(0f, Systems_SpectatorSystem.PICK_RADIUS + 0.1f));
 
             Assert.That(_model.HasFocus, Is.False);
         }
 
-        [Test]
-        public void Zoom_IsClampedAtBothEnds()
+        private void Zoom_IsClampedAtBothEnds()
         {
             _spectator.Zoom(0.01f);
             Assert.That(_model.ZoomScale, Is.EqualTo(Systems_SpectatorSystem.MIN_ZOOM));
@@ -115,8 +108,7 @@ namespace PoFootball.Tests
             Assert.That(_model.ZoomScale, Is.EqualTo(Systems_SpectatorSystem.MAX_ZOOM));
         }
 
-        [Test]
-        public void Pan_AccumulatesAndIsClamped()
+        private void Pan_AccumulatesAndIsClamped()
         {
             _spectator.Pan(new Vector2(3f, 4f));
             _spectator.Pan(new Vector2(3f, 4f));
@@ -131,8 +123,7 @@ namespace PoFootball.Tests
                 Is.EqualTo(Systems_SpectatorSystem.MAX_PAN).Within(0.001f));
         }
 
-        [Test]
-        public void ResetView_HandsTheShotBackAndKeepsTheFocus()
+        private void ResetView_HandsTheShotBackAndKeepsTheFocus()
         {
             _spectator.TapAt(new Vector2(0f, 0f));
             _spectator.Pan(new Vector2(5f, 5f));
@@ -148,8 +139,7 @@ namespace PoFootball.Tests
 
         // --- Playback speed ------------------------------------------------------
 
-        [Test]
-        public void Speed_CyclesOneTwoFourHalfAndBackToOne()
+        private void Speed_CyclesOneTwoFourHalfAndBackToOne()
         {
             using (Systems_SimSpeedSystem speed = new Systems_SimSpeedSystem())
             {
@@ -169,8 +159,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void Pause_StopsTimeAndResumesAtTheChosenSpeed()
+        private void Pause_StopsTimeAndResumesAtTheChosenSpeed()
         {
             using (Systems_SimSpeedSystem speed = new Systems_SimSpeedSystem())
             {
@@ -191,8 +180,7 @@ namespace PoFootball.Tests
         /// The reset this class exists to own: leaving a game paused, or at 4x, must
         /// not leave the menu that way.
         /// </summary>
-        [Test]
-        public void Dispose_PutsTimeBackToNormalEvenFromAPause()
+        private void Dispose_PutsTimeBackToNormalEvenFromAPause()
         {
             Systems_SimSpeedSystem speed = new Systems_SimSpeedSystem();
             speed.Cycle();
@@ -205,8 +193,7 @@ namespace PoFootball.Tests
 
         // --- The viewer's seed ---------------------------------------------------
 
-        [Test]
-        public void ARequestedSeed_IsHandedOverExactlyOnce()
+        private void ARequestedSeed_IsHandedOverExactlyOnce()
         {
             Systems_EpisodeSeed.RequestGameSeed(4242u);
 
@@ -216,8 +203,7 @@ namespace PoFootball.Tests
 
         // --- Simulation health ---------------------------------------------------
 
-        [Test]
-        public void Health_AveragesScrimmagePlaysAndLeavesKicksOut()
+        private void Health_AveragesScrimmagePlaysAndLeavesKicksOut()
         {
             Systems_SimHealthModel health = new Systems_SimHealthModel();
 
@@ -231,8 +217,7 @@ namespace PoFootball.Tests
             Assert.That(health.TouchdownsPerDrive, Is.EqualTo(0.5f).Within(0.001f));
         }
 
-        [Test]
-        public void Health_CountsWhoHasABrainAndKeepsTheReason()
+        private void Health_CountsWhoHasABrainAndKeepsTheReason()
         {
             Systems_SimHealthModel health = new Systems_SimHealthModel();
 
@@ -243,8 +228,7 @@ namespace PoFootball.Tests
             Assert.That(health.PlayersWithBrain, Is.EqualTo(1));
         }
 
-        [Test]
-        public void Health_SplitsFatigueLoadBySource()
+        private void Health_SplitsFatigueLoadBySource()
         {
             Systems_SimHealthModel health = new Systems_SimHealthModel();
 
@@ -256,16 +240,14 @@ namespace PoFootball.Tests
             Assert.That(health.ContactShare, Is.EqualTo(0.9f).Within(0.0001f));
         }
 
-        [Test]
-        public void Health_ReadsNoContactShareBeforeAnyLoad()
+        private void Health_ReadsNoContactShareBeforeAnyLoad()
         {
             Systems_SimHealthModel health = new Systems_SimHealthModel();
 
             Assert.That(health.ContactShare, Is.EqualTo(0f));
         }
 
-        [Test]
-        public void Health_KeepsTheWorstBodyFitAndWhoItWas()
+        private void Health_KeepsTheWorstBodyFitAndWhoItWas()
         {
             Systems_SimHealthModel health = new Systems_SimHealthModel();
 
@@ -274,6 +256,45 @@ namespace PoFootball.Tests
             Assert.That(health.BodiesChecked, Is.EqualTo(22));
             Assert.That(health.WorstBodyMismatch, Is.EqualTo(0.12f).Within(0.0001f));
             Assert.That(health.WorstBodyName, Is.EqualTo("Offense OffensiveLine"));
+        }
+
+        private void RunCase(System.Action body)
+        {
+            SetUp();
+            try
+            {
+                body();
+            }
+            finally
+            {
+                TearDown();
+            }
+        }
+
+        [Test]
+        public void Systems_Spectator_Group1()
+        {
+            RunCase(() => ATapNearAPlayer_FocusesTheNearestOne());
+            RunCase(() => TappingTheFocusedPlayerAgain_LetsHimGo());
+            RunCase(() => ATapOnOpenGrass_ClearsTheFocus());
+            RunCase(() => ATapJustOutsideThePickRadius_SelectsNobody());
+            RunCase(() => Zoom_IsClampedAtBothEnds());
+            RunCase(() => Pan_AccumulatesAndIsClamped());
+            RunCase(() => ResetView_HandsTheShotBackAndKeepsTheFocus());
+            RunCase(() => Speed_CyclesOneTwoFourHalfAndBackToOne());
+        }
+
+        [Test]
+        public void Systems_Spectator_Group2()
+        {
+            RunCase(() => Pause_StopsTimeAndResumesAtTheChosenSpeed());
+            RunCase(() => Dispose_PutsTimeBackToNormalEvenFromAPause());
+            RunCase(() => ARequestedSeed_IsHandedOverExactlyOnce());
+            RunCase(() => Health_AveragesScrimmagePlaysAndLeavesKicksOut());
+            RunCase(() => Health_CountsWhoHasABrainAndKeepsTheReason());
+            RunCase(() => Health_SplitsFatigueLoadBySource());
+            RunCase(() => Health_ReadsNoContactShareBeforeAnyLoad());
+            RunCase(() => Health_KeepsTheWorstBodyFitAndWhoItWas());
         }
     }
 }

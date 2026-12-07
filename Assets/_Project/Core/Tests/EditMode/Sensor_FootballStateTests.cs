@@ -59,11 +59,7 @@ namespace PoFootball.Tests
         /// A player facing +X (rotation -90, so transform.up is +X) running along +X
         /// is moving straight forward, whatever the world axes say.
         /// </summary>
-        [TestCase(0f, 0f, 1f, 0f, 1f)]
-        [TestCase(-90f, 1f, 0f, 0f, 1f)]
-        [TestCase(0f, 1f, 0f, 1f, 0f)]
-        [TestCase(180f, 0f, 1f, 0f, -1f)]
-        public void OwnVelocity_IsReadInTheBodysFrame(
+        private void OwnVelocity_IsReadInTheBodysFrame(
             float rotationDegrees, float worldX, float worldY,
             float expectedSideways, float expectedForward)
         {
@@ -85,11 +81,7 @@ namespace PoFootball.Tests
         /// A ball ten metres up the field from a player facing +X (rotation -90) is
         /// off his LEFT shoulder, not ahead of him.
         /// </summary>
-        [TestCase(0f, 0f, 10f, 0f, 10f)]
-        [TestCase(-90f, 10f, 0f, 0f, 10f)]
-        [TestCase(-90f, 0f, 10f, -10f, 0f)]
-        [TestCase(180f, 0f, 10f, 0f, -10f)]
-        public void TheBall_IsReadInTheBodysFrame(
+        private void TheBall_IsReadInTheBodysFrame(
             float rotationDegrees, float worldX, float worldY,
             float expectedSideways, float expectedForward)
         {
@@ -114,8 +106,7 @@ namespace PoFootball.Tests
         /// Both took the slots the two sideline distances held, so the vector is the
         /// same width and only this test and CONTRACT_REVISION know they moved.
         /// </summary>
-        [Test]
-        public void SpinAndThePlayClock_AreNormalizedAndSaturate()
+        private void SpinAndThePlayClock_AreNormalizedAndSaturate()
         {
             Systems_PlayerRole role = Systems_PlayerRole.Linebacker;
             float turnRateDegrees = Systems_RoleTable.TurnRateOf(role) * Mathf.Rad2Deg;
@@ -145,8 +136,7 @@ namespace PoFootball.Tests
         /// And the two layers it masks to have to exist, or Sensor_RayContract.Apply
         /// silently keeps the scene's old mask.
         /// </summary>
-        [Test]
-        public void TheRayContract_IsConsistentAndItsLayersExist()
+        private void TheRayContract_IsConsistentAndItsLayersExist()
         {
             Assert.That(
                 Sensor_RayContract.RAY_OBSERVATION_SIZE,
@@ -167,8 +157,7 @@ namespace PoFootball.Tests
         /// it to the defense would let coverage cheat, and the whole point of a
         /// pre-snap read is that the other side has to guess.
         /// </summary>
-        [Test]
-        public void ThePlayCall_IsVisibleToTheOffenseAndHiddenFromTheDefense()
+        private void ThePlayCall_IsVisibleToTheOffenseAndHiddenFromTheDefense()
         {
             // Revision 15: the call one-hot sits before the nine revision-14 floats
             // of the one merged branch and the four traits of the other.
@@ -202,8 +191,7 @@ namespace PoFootball.Tests
         /// speed is read against HIS top speed — a fast receiver flat out reads 1,
         /// not 1.05 clamped.
         /// </summary>
-        [Test]
-        public void Traits_AreTheLastFourFloats_AndScaleOwnSpeed()
+        private void Traits_AreTheLastFourFloats_AndScaleOwnSpeed()
         {
             Systems_PlayerTraits fast = new Systems_PlayerTraits(1f, -0.5f, 0.25f, -1f);
             Systems_PlayerRole role = Systems_PlayerRole.WideReceiver;
@@ -230,8 +218,7 @@ namespace PoFootball.Tests
                 observations[Systems_RoleTable.ROLE_COUNT + 3], Is.EqualTo(1f).Within(1e-4f));
         }
 
-        [Test]
-        public void BallStateFlags_AreMutuallyExclusive()
+        private void BallStateFlags_AreMutuallyExclusive()
         {
             float[] held = Collect(
                 Systems_PlayerRole.Safety, Vector2.zero, Vector2.zero, 0f, 0f, false,
@@ -249,8 +236,7 @@ namespace PoFootball.Tests
             Assert.That(flying[flightIndex], Is.EqualTo(1f).Within(1e-5f));
         }
 
-        [Test]
-        public void ObservationSize_MatchesTheDeclaredConstant()
+        private void ObservationSize_MatchesTheDeclaredConstant()
         {
             float[] observations = Collect(
                 Systems_PlayerRole.RunningBack, Vector2.zero, Vector2.zero,
@@ -259,8 +245,7 @@ namespace PoFootball.Tests
             Assert.That(observations.Length, Is.EqualTo(Sensor_FootballState.OBSERVATION_SIZE));
         }
 
-        [Test]
-        public void EveryObservation_StaysInRange_UnderExtremeInputs()
+        private void EveryObservation_StaysInRange_UnderExtremeInputs()
         {
             Vector2[] positions =
             {
@@ -308,8 +293,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void NoObservation_IsNaNOrInfinite()
+        private void NoObservation_IsNaNOrInfinite()
         {
             float[] observations = Collect(
                 Systems_PlayerRole.Safety,
@@ -323,8 +307,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void RoleOneHot_HasExactlyOneHotBit()
+        private void RoleOneHot_HasExactlyOneHotBit()
         {
             foreach (Systems_PlayerRole role in System.Enum.GetValues(typeof(Systems_PlayerRole)))
             {
@@ -343,8 +326,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void CarrierFlag_IsSetOnlyForTheCarrier()
+        private void CarrierFlag_IsSetOnlyForTheCarrier()
         {
             const int carrierFlagIndex = Systems_RoleTable.ROLE_COUNT + 7;
 
@@ -357,6 +339,34 @@ namespace PoFootball.Tests
 
             Assert.That(asCarrier[carrierFlagIndex], Is.EqualTo(1f).Within(1e-5f));
             Assert.That(notCarrier[carrierFlagIndex], Is.EqualTo(0f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Sensor_FootballState_Group1()
+        {
+            OwnVelocity_IsReadInTheBodysFrame(0f, 0f, 1f, 0f, 1f);
+            OwnVelocity_IsReadInTheBodysFrame(-90f, 1f, 0f, 0f, 1f);
+            OwnVelocity_IsReadInTheBodysFrame(0f, 1f, 0f, 1f, 0f);
+            OwnVelocity_IsReadInTheBodysFrame(180f, 0f, 1f, 0f, -1f);
+            TheBall_IsReadInTheBodysFrame(0f, 0f, 10f, 0f, 10f);
+            TheBall_IsReadInTheBodysFrame(-90f, 10f, 0f, 0f, 10f);
+            TheBall_IsReadInTheBodysFrame(-90f, 0f, 10f, -10f, 0f);
+            TheBall_IsReadInTheBodysFrame(180f, 0f, 10f, 0f, -10f);
+            SpinAndThePlayClock_AreNormalizedAndSaturate();
+        }
+
+        [Test]
+        public void Sensor_FootballState_Group2()
+        {
+            TheRayContract_IsConsistentAndItsLayersExist();
+            ThePlayCall_IsVisibleToTheOffenseAndHiddenFromTheDefense();
+            Traits_AreTheLastFourFloats_AndScaleOwnSpeed();
+            BallStateFlags_AreMutuallyExclusive();
+            ObservationSize_MatchesTheDeclaredConstant();
+            EveryObservation_StaysInRange_UnderExtremeInputs();
+            NoObservation_IsNaNOrInfinite();
+            RoleOneHot_HasExactlyOneHotBit();
+            CarrierFlag_IsSetOnlyForTheCarrier();
         }
     }
 }

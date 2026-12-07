@@ -19,8 +19,7 @@ namespace PoFootball.Tests
 
         private Systems_ShotDirector _director;
 
-        [SetUp]
-        public void SetUp()
+        private void SetUp()
         {
             _director = new Systems_ShotDirector();
         }
@@ -52,16 +51,14 @@ namespace PoFootball.Tests
             return shot;
         }
 
-        [Test]
-        public void Disabled_AlwaysFramesTheDefaultShot()
+        private void Disabled_AlwaysFramesTheDefaultShot()
         {
             Assert.That(
                 _director.Advance(Situation(enabled: false, passInFlight: true), FRAME),
                 Is.EqualTo(Systems_ShotKind.Default));
         }
 
-        [Test]
-        public void SwitchingOff_DropsADirectedShotImmediately()
+        private void SwitchingOff_DropsADirectedShotImmediately()
         {
             _director.Advance(Situation(passInFlight: true), FRAME);
 
@@ -70,8 +67,7 @@ namespace PoFootball.Tests
                 Is.EqualTo(Systems_ShotKind.Default));
         }
 
-        [Test]
-        public void PassRelease_CutsToBallInAirWithoutWaitingOutTheHold()
+        private void PassRelease_CutsToBallInAirWithoutWaitingOutTheHold()
         {
             Systems_ShotSituation pocket = Situation(
                 hasCarrier: true, passerHoldingBall: true, nearestRusherMetres: 3f);
@@ -83,16 +79,14 @@ namespace PoFootball.Tests
                 Is.EqualTo(Systems_ShotKind.BallInAir));
         }
 
-        [Test]
-        public void Kick_IsFramedWhileTheBallIsInTheAir()
+        private void Kick_IsFramedWhileTheBallIsInTheAir()
         {
             Assert.That(
                 _director.Advance(Situation(kickInFlight: true), FRAME),
                 Is.EqualTo(Systems_ShotKind.Kick));
         }
 
-        [Test]
-        public void Pocket_EntersInsideTheEnterDistanceAndHoldsUntilTheExitDistance()
+        private void Pocket_EntersInsideTheEnterDistanceAndHoldsUntilTheExitDistance()
         {
             float between = (Systems_ShotDirector.POCKET_ENTER_METRES
                 + Systems_ShotDirector.POCKET_EXIT_METRES) * 0.5f;
@@ -120,8 +114,7 @@ namespace PoFootball.Tests
                 Is.EqualTo(Systems_ShotKind.Default));
         }
 
-        [Test]
-        public void JudgementShot_IsHeldForTheMinimumBeforeTheDirectorChangesItsMind()
+        private void JudgementShot_IsHeldForTheMinimumBeforeTheDirectorChangesItsMind()
         {
             _director.Advance(
                 Situation(hasCarrier: true, passerHoldingBall: true, nearestRusherMetres: 3f), FRAME);
@@ -137,8 +130,7 @@ namespace PoFootball.Tests
                 Is.EqualTo(Systems_ShotKind.Default));
         }
 
-        [Test]
-        public void Breakaway_OutlivesAWobbleInTheProjectionButNotTheWhistle()
+        private void Breakaway_OutlivesAWobbleInTheProjectionButNotTheWhistle()
         {
             Assert.That(
                 _director.Advance(Situation(hasCarrier: true, carrierGone: true), FRAME),
@@ -154,8 +146,7 @@ namespace PoFootball.Tests
                 Is.EqualTo(Systems_ShotKind.Default));
         }
 
-        [Test]
-        public void GoalLine_IsCalledFromTheFirstFrameAfterAReset()
+        private void GoalLine_IsCalledFromTheFirstFrameAfterAReset()
         {
             _director.Reset();
 
@@ -164,8 +155,7 @@ namespace PoFootball.Tests
                 Is.EqualTo(Systems_ShotKind.GoalLine));
         }
 
-        [Test]
-        public void IsBreakaway_TrueForARunnerWithNobodyBetweenHimAndTheGoal()
+        private void IsBreakaway_TrueForARunnerWithNobodyBetweenHimAndTheGoal()
         {
             Vector2[] positions = { new Vector2(0f, -20f) };
             float[] speeds = { 8f };
@@ -177,8 +167,7 @@ namespace PoFootball.Tests
                 Is.True);
         }
 
-        [Test]
-        public void IsBreakaway_FalseWithADefenderOnThePath()
+        private void IsBreakaway_FalseWithADefenderOnThePath()
         {
             Vector2[] positions = { new Vector2(0f, 30f) };
             float[] speeds = { 8f };
@@ -190,8 +179,7 @@ namespace PoFootball.Tests
                 Is.False);
         }
 
-        [Test]
-        public void IsBreakaway_FalseForAJog()
+        private void IsBreakaway_FalseForAJog()
         {
             Assert.That(
                 Systems_ShotDirector.IsBreakaway(
@@ -200,6 +188,33 @@ namespace PoFootball.Tests
                     1f, Systems_FieldModel.ATTACKING_GOAL_LINE_Y,
                     new Vector2[0], new float[0], 0),
                 Is.False);
+        }
+
+        private void RunCase(System.Action body)
+        {
+            SetUp();
+            body();
+        }
+
+        [Test]
+        public void Systems_ShotDirector_Group1()
+        {
+            RunCase(() => Disabled_AlwaysFramesTheDefaultShot());
+            RunCase(() => SwitchingOff_DropsADirectedShotImmediately());
+            RunCase(() => PassRelease_CutsToBallInAirWithoutWaitingOutTheHold());
+            RunCase(() => Kick_IsFramedWhileTheBallIsInTheAir());
+            RunCase(() => Pocket_EntersInsideTheEnterDistanceAndHoldsUntilTheExitDistance());
+            RunCase(() => JudgementShot_IsHeldForTheMinimumBeforeTheDirectorChangesItsMind());
+        }
+
+        [Test]
+        public void Systems_ShotDirector_Group2()
+        {
+            RunCase(() => Breakaway_OutlivesAWobbleInTheProjectionButNotTheWhistle());
+            RunCase(() => GoalLine_IsCalledFromTheFirstFrameAfterAReset());
+            RunCase(() => IsBreakaway_TrueForARunnerWithNobodyBetweenHimAndTheGoal());
+            RunCase(() => IsBreakaway_FalseWithADefenderOnThePath());
+            RunCase(() => IsBreakaway_FalseForAJog());
         }
     }
 }

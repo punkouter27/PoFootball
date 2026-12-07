@@ -23,8 +23,7 @@ namespace PoFootball.Tests
 
         // --- Expected points -------------------------------------------------
 
-        [Test]
-        public void ExpectedPoints_RisesTowardTheGoal()
+        private void ExpectedPoints_RisesTowardTheGoal()
         {
             float ownTen = Systems_ExpectedPoints.Of(YardLine(10f), 1, 10f);
             float midfield = Systems_ExpectedPoints.Of(YardLine(50f), 1, 10f);
@@ -35,8 +34,7 @@ namespace PoFootball.Tests
             Assert.That(redZone, Is.GreaterThan(4f), "first and ten at the 10 is worth most of a touchdown");
         }
 
-        [Test]
-        public void ExpectedPoints_FallsWithEachDownUsed()
+        private void ExpectedPoints_FallsWithEachDownUsed()
         {
             float first = Systems_ExpectedPoints.Of(YardLine(50f), 1, 10f);
             float third = Systems_ExpectedPoints.Of(YardLine(50f), 3, 10f);
@@ -46,16 +44,14 @@ namespace PoFootball.Tests
 
         // --- Win probability ---------------------------------------------------
 
-        [Test]
-        public void NormalCdf_MatchesKnownValues()
+        private void NormalCdf_MatchesKnownValues()
         {
             Assert.That(Systems_WinProbability.NormalCdf(0f), Is.EqualTo(0.5f).Within(TOLERANCE));
             Assert.That(Systems_WinProbability.NormalCdf(1f), Is.EqualTo(0.8413f).Within(TOLERANCE));
             Assert.That(Systems_WinProbability.NormalCdf(-1.96f), Is.EqualTo(0.025f).Within(TOLERANCE));
         }
 
-        [Test]
-        public void WinProbability_TiedAtKickoffWithNothingToGain_IsEven()
+        private void WinProbability_TiedAtKickoffWithNothingToGain_IsEven()
         {
             float chance = Systems_WinProbability.ForOffense(
                 0, Systems_WinProbability.REGULATION_SECONDS, 0f);
@@ -63,8 +59,7 @@ namespace PoFootball.Tests
             Assert.That(chance, Is.EqualTo(0.5f).Within(TOLERANCE));
         }
 
-        [Test]
-        public void WinProbability_TheSameLeadMattersMoreLate()
+        private void WinProbability_TheSameLeadMattersMoreLate()
         {
             float early = Systems_WinProbability.ForOffense(7, Systems_WinProbability.REGULATION_SECONDS, 0f);
             float late = Systems_WinProbability.ForOffense(7, 30f, 0f);
@@ -74,8 +69,7 @@ namespace PoFootball.Tests
             Assert.That(late, Is.GreaterThan(0.95f));
         }
 
-        [Test]
-        public void WinProbability_PossessionValueFadesAsTheClockDies()
+        private void WinProbability_PossessionValueFadesAsTheClockDies()
         {
             // Tied, a field goal's worth of possession: worth something with a
             // quarter left, nothing once the clock is gone.
@@ -86,8 +80,7 @@ namespace PoFootball.Tests
             Assert.That(atZero, Is.EqualTo(0.5f).Within(TOLERANCE));
         }
 
-        [Test]
-        public void SecondsLeft_CountsTheQuartersStillToPlay()
+        private void SecondsLeft_CountsTheQuartersStillToPlay()
         {
             float secondQuarter = Systems_WinProbability.SecondsLeft(2, 30f, false);
 
@@ -95,8 +88,7 @@ namespace PoFootball.Tests
             Assert.That(Systems_WinProbability.SecondsLeft(1, 50f, true), Is.EqualTo(50f).Within(TOLERANCE));
         }
 
-        [Test]
-        public void WinProbabilityModel_RecordsSwingsAndTheBiggestOne()
+        private void WinProbabilityModel_RecordsSwingsAndTheBiggestOne()
         {
             Systems_WinProbabilityModel model = new Systems_WinProbabilityModel();
             model.Reset(0.5f);
@@ -111,8 +103,7 @@ namespace PoFootball.Tests
             Assert.That(model.BiggestSwingIndex, Is.EqualTo(2));
         }
 
-        [Test]
-        public void WinProbabilityModel_ThinsRatherThanOverflows()
+        private void WinProbabilityModel_ThinsRatherThanOverflows()
         {
             Systems_WinProbabilityModel model = new Systems_WinProbabilityModel();
             model.Reset(0.5f);
@@ -133,14 +124,7 @@ namespace PoFootball.Tests
         /// from — checked against Choose itself, over enough draws that a two-point
         /// disagreement on any call fails.
         /// </summary>
-        [TestCase(1, 10f, 70f)]
-        [TestCase(2, 6f, 55f)]
-        [TestCase(3, 8f, 60f)]
-        [TestCase(3, 2f, 60f)]
-        [TestCase(1, 1f, 40f)]
-        [TestCase(2, 10f, 15f)]
-        [TestCase(4, 9f, 40f)]
-        public void PlayCallerChances_MatchChoose(int down, float yardsToGo, float yardsToGoal)
+        private void PlayCallerChances_MatchChoose(int down, float yardsToGo, float yardsToGoal)
         {
             const int DRAWS = 20000;
 
@@ -170,8 +154,7 @@ namespace PoFootball.Tests
             Assert.That(total, Is.EqualTo(1f).Within(TOLERANCE));
         }
 
-        [Test]
-        public void PlayCallerChances_DeepShotMovesThePassMass()
+        private void PlayCallerChances_DeepShotMovesThePassMass()
         {
             float[] chances = new float[Systems_CallSheet.CALL_SLOTS];
             Agent_PlayCaller.Chances(3, 9f, 60f, true, chances);
@@ -180,8 +163,7 @@ namespace PoFootball.Tests
             Assert.That(chances[(int)Systems_PlayCall.PassDeep], Is.EqualTo(1f).Within(TOLERANCE));
         }
 
-        [Test]
-        public void CallSheet_KeepsWhatWasReportedAndWhichPlayItWasFor()
+        private void CallSheet_KeepsWhatWasReportedAndWhichPlayItWasFor()
         {
             Systems_CallSheet sheet = new Systems_CallSheet();
             float[] fronts = new float[Systems_FormationBook.DefensiveFormationCount];
@@ -200,8 +182,7 @@ namespace PoFootball.Tests
 
         // --- Hit meter ---------------------------------------------------------------
 
-        [Test]
-        public void HitImpulse_IsReducedMassTimesClosingSpeed()
+        private void HitImpulse_IsReducedMassTimesClosingSpeed()
         {
             // 100 kg into 100 kg at 6 m/s: reduced mass 50 kg, 300 N·s.
             Assert.That(Systems_HitMeter.ImpulseOf(100f, 100f, 6f), Is.EqualTo(300f).Within(TOLERANCE));
@@ -210,8 +191,7 @@ namespace PoFootball.Tests
 
         // --- Play-by-play ---------------------------------------------------------------
 
-        [Test]
-        public void Commentary_UnresolvedPlay_SaysNothing()
+        private void Commentary_UnresolvedPlay_SaysNothing()
         {
             Systems_PlayFacts facts = new Systems_PlayFacts();
             facts.Clear();
@@ -219,8 +199,7 @@ namespace PoFootball.Tests
             Assert.That(Systems_CommentaryWriter.Describe(facts), Is.Empty);
         }
 
-        [Test]
-        public void Commentary_CompletionForAFirstDown()
+        private void Commentary_CompletionForAFirstDown()
         {
             Systems_PlayFacts facts = Scrimmage(3, 7f, 34f);
             facts.Thrown = true;
@@ -239,8 +218,7 @@ namespace PoFootball.Tests
             StringAssert.Contains("First down.", line);
         }
 
-        [Test]
-        public void Commentary_TouchdownCallsTheScore()
+        private void Commentary_TouchdownCallsTheScore()
         {
             Systems_PlayFacts facts = Scrimmage(1, 10f, 80f);
             facts.HasCarrier = true;
@@ -261,8 +239,7 @@ namespace PoFootball.Tests
             StringAssert.Contains("HOME 13, AWAY 10.", line);
         }
 
-        [Test]
-        public void Commentary_SackNamesTheLossAndWhoGotThere()
+        private void Commentary_SackNamesTheLossAndWhoGotThere()
         {
             Systems_PlayFacts facts = Scrimmage(2, 8f, 45f);
             facts.Outcome = Systems_PlayOutcome.Sack;
@@ -278,8 +255,7 @@ namespace PoFootball.Tests
             StringAssert.Contains("loss of 6 yards", line);
         }
 
-        [Test]
-        public void Commentary_BigSwingIsCalledOut()
+        private void Commentary_BigSwingIsCalledOut()
         {
             Systems_PlayFacts facts = Scrimmage(1, 10f, 50f);
             facts.Intercepted = true;
@@ -295,16 +271,14 @@ namespace PoFootball.Tests
             StringAssert.Contains("AWAY now 70% to win.", line);
         }
 
-        [Test]
-        public void Commentary_SpotIsNamedForTheSideOfTheField()
+        private void Commentary_SpotIsNamedForTheSideOfTheField()
         {
             Assert.That(Systems_CommentaryWriter.Spot(YardLine(50f), Systems_TeamId.Home), Is.EqualTo("at midfield"));
             Assert.That(Systems_CommentaryWriter.Spot(YardLine(20f), Systems_TeamId.Away), Is.EqualTo("at the AWAY 20"));
             Assert.That(Systems_CommentaryWriter.Spot(YardLine(70f), Systems_TeamId.Away), Is.EqualTo("at the HOME 30"));
         }
 
-        [Test]
-        public void Commentary_TheSamePlayReadsTheSameEveryTime()
+        private void Commentary_TheSamePlayReadsTheSameEveryTime()
         {
             Systems_PlayFacts facts = Scrimmage(1, 10f, 40f);
             facts.HasCarrier = true;
@@ -333,6 +307,42 @@ namespace PoFootball.Tests
         private static float YardLine(float yards)
         {
             return Systems_FieldModel.OWN_GOAL_LINE_Y + (yards * Systems_FieldModel.YARD);
+        }
+
+        [Test]
+        public void Systems_Broadcast_Group1()
+        {
+            ExpectedPoints_RisesTowardTheGoal();
+            ExpectedPoints_FallsWithEachDownUsed();
+            NormalCdf_MatchesKnownValues();
+            WinProbability_TiedAtKickoffWithNothingToGain_IsEven();
+            WinProbability_TheSameLeadMattersMoreLate();
+            WinProbability_PossessionValueFadesAsTheClockDies();
+            SecondsLeft_CountsTheQuartersStillToPlay();
+            WinProbabilityModel_RecordsSwingsAndTheBiggestOne();
+            WinProbabilityModel_ThinsRatherThanOverflows();
+            PlayCallerChances_MatchChoose(1, 10f, 70f);
+            PlayCallerChances_MatchChoose(2, 6f, 55f);
+            PlayCallerChances_MatchChoose(3, 8f, 60f);
+            PlayCallerChances_MatchChoose(3, 2f, 60f);
+        }
+
+        [Test]
+        public void Systems_Broadcast_Group2()
+        {
+            PlayCallerChances_MatchChoose(1, 1f, 40f);
+            PlayCallerChances_MatchChoose(2, 10f, 15f);
+            PlayCallerChances_MatchChoose(4, 9f, 40f);
+            PlayCallerChances_DeepShotMovesThePassMass();
+            CallSheet_KeepsWhatWasReportedAndWhichPlayItWasFor();
+            HitImpulse_IsReducedMassTimesClosingSpeed();
+            Commentary_UnresolvedPlay_SaysNothing();
+            Commentary_CompletionForAFirstDown();
+            Commentary_TouchdownCallsTheScore();
+            Commentary_SackNamesTheLossAndWhoGotThere();
+            Commentary_BigSwingIsCalledOut();
+            Commentary_SpotIsNamedForTheSideOfTheField();
+            Commentary_TheSamePlayReadsTheSameEveryTime();
         }
     }
 }

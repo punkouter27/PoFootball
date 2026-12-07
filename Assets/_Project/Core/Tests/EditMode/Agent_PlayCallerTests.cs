@@ -37,8 +37,7 @@ namespace PoFootball.Tests
         // The kick is called BEFORE the snap since revision 14 (ChooseKick); a
         // play called at the dropback on fourth down is going for it.
 
-        [Test]
-        public void FourthAndLong_OutOfFieldGoalRange_Punts()
+        private void FourthAndLong_OutOfFieldGoalRange_Punts()
         {
             Systems_PlayCall call = Agent_PlayCaller.ChooseKick(
                 down: 4, yardsToGo: 8f, yardsToGoal: MIDFIELD, isInFieldGoalRange: false);
@@ -46,8 +45,7 @@ namespace PoFootball.Tests
             Assert.That(call, Is.EqualTo(Systems_PlayCall.Punt));
         }
 
-        [Test]
-        public void FourthAndLong_InFieldGoalRange_KicksIt()
+        private void FourthAndLong_InFieldGoalRange_KicksIt()
         {
             Systems_PlayCall call = Agent_PlayCaller.ChooseKick(
                 down: 4, yardsToGo: 8f, yardsToGoal: 30f, isInFieldGoalRange: true);
@@ -55,8 +53,7 @@ namespace PoFootball.Tests
             Assert.That(call, Is.EqualTo(Systems_PlayCall.FieldGoal));
         }
 
-        [Test]
-        public void FourthAndShort_GoesForIt()
+        private void FourthAndShort_GoesForIt()
         {
             Assert.That(
                 Agent_PlayCaller.ChooseKick(
@@ -72,16 +69,14 @@ namespace PoFootball.Tests
                 Is.Not.EqualTo(Systems_PlayCall.Punt).And.Not.EqualTo(Systems_PlayCall.FieldGoal));
         }
 
-        [Test]
-        public void BeforeFourthDown_NoKickIsEverCalled([Values(1, 2, 3)] int down)
+        private void BeforeFourthDown_NoKickIsEverCalled(int down)
         {
             Assert.That(
                 Agent_PlayCaller.ChooseKick(down, 15f, MIDFIELD, isInFieldGoalRange: true),
                 Is.EqualTo(Systems_PlayCall.None));
         }
 
-        [Test]
-        public void InchesToGo_TheQuarterbackKeepsIt()
+        private void InchesToGo_TheQuarterbackKeepsIt()
         {
             Systems_PlayCall call = Agent_PlayCaller.Choose(
                 down: 3, yardsToGo: 1f, yardsToGoal: MIDFIELD,
@@ -95,8 +90,7 @@ namespace PoFootball.Tests
         /// actually matters: sweep the whole space of situations and assert that
         /// every call in the playbook comes up at least once.
         /// </summary>
-        [Test]
-        public void AcrossEverySituation_TheWholePlaybookIsReachable()
+        private void AcrossEverySituation_TheWholePlaybookIsReachable()
         {
             bool[] seen = new bool[Enum.GetValues(typeof(Systems_PlayCall)).Length];
 
@@ -146,9 +140,7 @@ namespace PoFootball.Tests
         /// overridden by the mask, which reads as the quarterback ignoring its own
         /// decision — so the policy must never produce one.
         /// </summary>
-        [Test]
-        public void OnFirstThroughThirdDown_NeitherKickIsEverCalled(
-            [Values(1, 2, 3)] int down)
+        private void OnFirstThroughThirdDown_NeitherKickIsEverCalled(int down)
         {
             int tick = 0;
             Func<float> sweeping = () => ((tick++) % 10) / 10f;
@@ -173,8 +165,7 @@ namespace PoFootball.Tests
         /// <summary>
         /// The mask also disables the field goal out of range, on every down.
         /// </summary>
-        [Test]
-        public void OutOfRange_TheFieldGoalIsNeverCalled()
+        private void OutOfRange_TheFieldGoalIsNeverCalled()
         {
             int tick = 0;
             Func<float> sweeping = () => ((tick++) % 10) / 10f;
@@ -199,8 +190,7 @@ namespace PoFootball.Tests
         /// rather than against the literals, so tuning the shares does not break the
         /// test but inverting them does.
         /// </summary>
-        [Test]
-        public void TheRunShareFallsAsTheDownRises()
+        private void TheRunShareFallsAsTheDownRises()
         {
             Assert.That(
                 Agent_PlayCaller.RunShareFor(1),
@@ -211,8 +201,7 @@ namespace PoFootball.Tests
                 Is.GreaterThan(Agent_PlayCaller.RunShareFor(3)));
         }
 
-        [Test]
-        public void OnThirdAndLong_ItPassesWhateverTheDraw()
+        private void OnThirdAndLong_ItPassesWhateverTheDraw()
         {
             Assert.That(
                 Agent_PlayCaller.Choose(
@@ -231,8 +220,7 @@ namespace PoFootball.Tests
         /// Inside the red zone the offense runs regardless of distance — a pass into
         /// a compressed field is the harder throw, and the run is what scores here.
         /// </summary>
-        [Test]
-        public void InTheRedZone_ItRuns()
+        private void InTheRedZone_ItRuns()
         {
             Systems_PlayCall call = Agent_PlayCaller.Choose(
                 down: 2, yardsToGo: 9f, yardsToGoal: 12f,
@@ -248,8 +236,7 @@ namespace PoFootball.Tests
         /// Both backs carry. The draw is the only thing that separates them, so a
         /// low draw and a high draw must not produce the same runner.
         /// </summary>
-        [Test]
-        public void BothBacksGetTheBall()
+        private void BothBacksGetTheBall()
         {
             Systems_PlayCall low = Agent_PlayCaller.Choose(
                 down: 1, yardsToGo: 2f, yardsToGoal: MIDFIELD,
@@ -271,8 +258,7 @@ namespace PoFootball.Tests
         /// with a pinned seed replay call for call while a played game, drawing from
         /// a clock-seeded stream, does not.
         /// </summary>
-        [Test]
-        public void TheSameSituationAndDrawAlwaysGiveTheSameCall()
+        private void TheSameSituationAndDrawAlwaysGiveTheSameCall()
         {
             for (int attempt = 0; attempt < 20; attempt++)
             {
@@ -285,6 +271,33 @@ namespace PoFootball.Tests
                             down: 2, yardsToGo: 6f, yardsToGoal: 40f,
                             isInFieldGoalRange: true, nextUnit: AlwaysLow)));
             }
+        }
+
+        [Test]
+        public void Agent_PlayCaller_Group1()
+        {
+            FourthAndLong_OutOfFieldGoalRange_Punts();
+            FourthAndLong_InFieldGoalRange_KicksIt();
+            FourthAndShort_GoesForIt();
+            BeforeFourthDown_NoKickIsEverCalled(1);
+            BeforeFourthDown_NoKickIsEverCalled(2);
+            BeforeFourthDown_NoKickIsEverCalled(3);
+            InchesToGo_TheQuarterbackKeepsIt();
+            AcrossEverySituation_TheWholePlaybookIsReachable();
+            OnFirstThroughThirdDown_NeitherKickIsEverCalled(1);
+            OnFirstThroughThirdDown_NeitherKickIsEverCalled(2);
+            OnFirstThroughThirdDown_NeitherKickIsEverCalled(3);
+        }
+
+        [Test]
+        public void Agent_PlayCaller_Group2()
+        {
+            OutOfRange_TheFieldGoalIsNeverCalled();
+            TheRunShareFallsAsTheDownRises();
+            OnThirdAndLong_ItPassesWhateverTheDraw();
+            InTheRedZone_ItRuns();
+            BothBacksGetTheBall();
+            TheSameSituationAndDrawAlwaysGiveTheSameCall();
         }
     }
 }

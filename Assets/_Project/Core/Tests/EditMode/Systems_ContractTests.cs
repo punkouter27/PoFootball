@@ -55,8 +55,7 @@ namespace PoFootball.Tests
         /// whatever was in the reused buffer from the previous tick, so the policy
         /// trains on a stale observation that looks perfectly well-formed.
         /// </summary>
-        [Test]
-        public void Write_FillsEverySlotOfTheObservationVector()
+        private void Write_FillsEverySlotOfTheObservationVector()
         {
             foreach (Systems_PlayerRole role in Enum.GetValues(typeof(Systems_PlayerRole)))
             {
@@ -94,8 +93,7 @@ namespace PoFootball.Tests
         /// larger buffer it would write silently past the declared size and the
         /// extra values would simply never reach the network.
         /// </summary>
-        [Test]
-        public void Write_DoesNotWritePastTheDeclaredObservationSize()
+        private void Write_DoesNotWritePastTheDeclaredObservationSize()
         {
             const int padding = 8;
             float[] buffer = new float[Sensor_FootballState.OBSERVATION_SIZE + padding];
@@ -133,8 +131,7 @@ namespace PoFootball.Tests
         /// offense's and the defense's one each, the pitch; the coordinator's one,
         /// the front, and no continuous actions at all. Revision 16.
         /// </summary>
-        [Test]
-        public void EachBrain_HasItsOwnDiscreteBranches()
+        private void EachBrain_HasItsOwnDiscreteBranches()
         {
             foreach (Systems_BrainGroup group in Enum.GetValues(typeof(Systems_BrainGroup)))
             {
@@ -178,8 +175,7 @@ namespace PoFootball.Tests
         /// a literal in Agent_ActionContract because Tools/promote_brain.py reads
         /// it, so a ninth front has to be caught here.
         /// </summary>
-        [Test]
-        public void TheDefenseCallBranch_HasOneIndexPerFront()
+        private void TheDefenseCallBranch_HasOneIndexPerFront()
         {
             // The coordinator's formation one-hot is a literal promote_brain.py reads.
             Assert.That(
@@ -206,8 +202,7 @@ namespace PoFootball.Tests
         /// <summary>
         /// The front can be called before the snap and at no other time, once.
         /// </summary>
-        [Test]
-        public void TheDefense_CallsItsFrontOnce_AndOnlyBeforeTheSnap()
+        private void TheDefense_CallsItsFrontOnce_AndOnlyBeforeTheSnap()
         {
             Systems_PlayModel play = new Systems_PlayModel();
             play.BeginEpisode(0f, 0f, 1, Systems_GameRules.YARDS_TO_GAIN);
@@ -230,8 +225,7 @@ namespace PoFootball.Tests
         /// The receivers' route gate: open underneath on Pass, open deep on
         /// PassDeep, and exactly what it was on every other call.
         /// </summary>
-        [Test]
-        public void TheRouteReward_IsPaidAtTheDepthTheCallAskedFor()
+        private void TheRouteReward_IsPaidAtTheDepthTheCallAskedFor()
         {
             float shallow = Systems_SimConstants.DEEP_SHOT_MIN_YARDS - 1f;
             float deep = Systems_SimConstants.DEEP_SHOT_MIN_YARDS + 1f;
@@ -253,8 +247,7 @@ namespace PoFootball.Tests
         /// makes a zeroed action buffer incapable of committing the offense to a
         /// play it never chose.
         /// </summary>
-        [Test]
-        public void PlayCallBranchIndexZero_DecodesToNoCallAndCannotBeLatched()
+        private void PlayCallBranchIndexZero_DecodesToNoCallAndCannotBeLatched()
         {
             Assert.That((Systems_PlayCall)0, Is.EqualTo(Systems_PlayCall.None));
 
@@ -273,8 +266,7 @@ namespace PoFootball.Tests
         /// Every other index must decode to a real call, or part of the branch is
         /// unreachable and the policy is exploring options that do nothing.
         /// </summary>
-        [Test]
-        public void EveryPlayCallBranchIndex_DecodesToADistinctCall()
+        private void EveryPlayCallBranchIndex_DecodesToADistinctCall()
         {
             Assert.That(
                 Sensor_FootballState.PLAY_CALL_BRANCH_SIZE,
@@ -314,8 +306,7 @@ namespace PoFootball.Tests
         /// than the branch. Getting this backwards silently shifts every observation
         /// after it.
         /// </summary>
-        [Test]
-        public void ThePlayCallOneHot_IsOneNarrowerThanTheBranch()
+        private void ThePlayCallOneHot_IsOneNarrowerThanTheBranch()
         {
             Assert.That(
                 Sensor_FootballState.PLAY_CALL_SLOTS,
@@ -327,8 +318,7 @@ namespace PoFootball.Tests
         /// commits, and lives with it — and OnActionReceived calls LatchCall on
         /// every subsequent step, so this is load-bearing rather than decorative.
         /// </summary>
-        [Test]
-        public void ALatchedCall_IgnoresEverySubsequentCall()
+        private void ALatchedCall_IgnoresEverySubsequentCall()
         {
             Systems_PlayModel play = new Systems_PlayModel();
             play.BeginEpisode(0f, 0f, 1, Systems_GameRules.YARDS_TO_GAIN);
@@ -350,8 +340,7 @@ namespace PoFootball.Tests
         /// (acceptance criterion #14), and the two settings live in different files
         /// with nothing connecting them.
         /// </summary>
-        [Test]
-        public void TrainerConfig_LeavesNormalizationOff()
+        private void TrainerConfig_LeavesNormalizationOff()
         {
             string yaml = ReadTrainerConfig();
 
@@ -368,8 +357,7 @@ namespace PoFootball.Tests
         /// reach back to the play call that set it up — which is the one decision
         /// the quarterback's brain exists to make.
         /// </summary>
-        [Test]
-        public void TrainerConfig_HorizonCoversAWholePlay()
+        private void TrainerConfig_HorizonCoversAWholePlay()
         {
             string yaml = ReadTrainerConfig();
 
@@ -389,8 +377,7 @@ namespace PoFootball.Tests
         /// first allowed to decide, and every pass call would silently become a
         /// scramble — a dead branch of the action space that nothing would report.
         /// </summary>
-        [Test]
-        public void Dropback_EndsWellInsideTheThrowWindow()
+        private void Dropback_EndsWellInsideTheThrowWindow()
         {
             Assert.That(
                 Systems_SimConstants.DROPBACK_TICKS,
@@ -418,8 +405,7 @@ namespace PoFootball.Tests
         /// non-positive gravity would leave a thrown ball climbing forever and the
         /// shadow pinned at its smallest for the rest of the game.
         /// </summary>
-        [Test]
-        public void PassArc_FallsBackToTheGround()
+        private void PassArc_FallsBackToTheGround()
         {
             Assert.That(Systems_SimConstants.PASS_GRAVITY, Is.GreaterThan(0f));
             Assert.That(Systems_SimConstants.PASS_LOFT_RATIO, Is.GreaterThan(0f));
@@ -473,6 +459,30 @@ namespace PoFootball.Tests
             Array.Sort(candidates, StringComparer.Ordinal);
 
             return candidates[candidates.Length - 1];
+        }
+
+        [Test]
+        public void Systems_Contract_Group1()
+        {
+            Write_FillsEverySlotOfTheObservationVector();
+            Write_DoesNotWritePastTheDeclaredObservationSize();
+            EachBrain_HasItsOwnDiscreteBranches();
+            TheDefenseCallBranch_HasOneIndexPerFront();
+            TheDefense_CallsItsFrontOnce_AndOnlyBeforeTheSnap();
+            TheRouteReward_IsPaidAtTheDepthTheCallAskedFor();
+            PlayCallBranchIndexZero_DecodesToNoCallAndCannotBeLatched();
+        }
+
+        [Test]
+        public void Systems_Contract_Group2()
+        {
+            EveryPlayCallBranchIndex_DecodesToADistinctCall();
+            ThePlayCallOneHot_IsOneNarrowerThanTheBranch();
+            ALatchedCall_IgnoresEverySubsequentCall();
+            TrainerConfig_LeavesNormalizationOff();
+            TrainerConfig_HorizonCoversAWholePlay();
+            Dropback_EndsWellInsideTheThrowWindow();
+            PassArc_FallsBackToTheGround();
         }
     }
 }

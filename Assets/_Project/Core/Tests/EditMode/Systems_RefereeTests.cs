@@ -180,8 +180,7 @@ namespace PoFootball.Tests
             public bool IsHumanSnap { get; set; }
         }
 
-        [SetUp]
-        public void SetUp()
+        private void SetUp()
         {
             _play = new Systems_PlayModel();
             _ball = new Systems_BallModel();
@@ -240,16 +239,14 @@ namespace PoFootball.Tests
 
         // --- Possession -------------------------------------------------------
 
-        [Test]
-        public void TheQuarterbackStartsEveryPlayWithTheBall()
+        private void TheQuarterbackStartsEveryPlayWithTheBall()
         {
             Assert.That(_ball.IsHeld, Is.True);
             Assert.That(_ball.CarrierId, Is.EqualTo(Systems_Formation.QUARTERBACK_SLOT_INDEX));
             Assert.That(_quarterback.IsCarrier, Is.True);
         }
 
-        [Test]
-        public void ThePlayCall_LatchesOnceAndIgnoresLaterChanges()
+        private void ThePlayCall_LatchesOnceAndIgnoresLaterChanges()
         {
             _play.LatchCall(Systems_PlayCall.HandoffHalfback);
             _play.LatchCall(Systems_PlayCall.Pass);
@@ -257,8 +254,7 @@ namespace PoFootball.Tests
             Assert.That(_play.Call, Is.EqualTo(Systems_PlayCall.HandoffHalfback));
         }
 
-        [Test]
-        public void AHandoffCompletes_WhenTheQuarterbackReachesTheBack()
+        private void AHandoffCompletes_WhenTheQuarterbackReachesTheBack()
         {
             _play.LatchCall(Systems_PlayCall.HandoffHalfback);
 
@@ -272,8 +268,7 @@ namespace PoFootball.Tests
             Assert.That(_quarterback.IsCarrier, Is.False);
         }
 
-        [Test]
-        public void AHandoffDoesNotHappen_WhenTheBackIsOutOfReach()
+        private void AHandoffDoesNotHappen_WhenTheBackIsOutOfReach()
         {
             _play.LatchCall(Systems_PlayCall.HandoffFullback);
 
@@ -286,8 +281,7 @@ namespace PoFootball.Tests
             Assert.That(_ball.CarrierId, Is.EqualTo(Systems_Formation.QUARTERBACK_SLOT_INDEX));
         }
 
-        [Test]
-        public void NoHandoffHappens_OnAPassCall()
+        private void NoHandoffHappens_OnAPassCall()
         {
             _play.LatchCall(Systems_PlayCall.Pass);
 
@@ -301,8 +295,7 @@ namespace PoFootball.Tests
 
         // --- Passing ----------------------------------------------------------
 
-        [Test]
-        public void AnUncaughtPass_IsRuledIncomplete()
+        private void AnUncaughtPass_IsRuledIncomplete()
         {
             _quarterback.Position = new Vector2(0f, 0f);
             MoveEveryoneFarAway();
@@ -321,8 +314,7 @@ namespace PoFootball.Tests
             Assert.That(_play.Outcome, Is.EqualTo(Systems_PlayOutcome.Incompletion));
         }
 
-        [Test]
-        public void ADefenderCatchingAPass_IsAnInterception()
+        private void ADefenderCatchingAPass_IsAnInterception()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -357,8 +349,7 @@ namespace PoFootball.Tests
             Assert.That(_play.Outcome, Is.EqualTo(Systems_PlayOutcome.Interception));
         }
 
-        [Test]
-        public void AReceiverCatchingAPass_KeepsThePlayAlive()
+        private void AReceiverCatchingAPass_KeepsThePlayAlive()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -411,8 +402,7 @@ namespace PoFootball.Tests
             return Systems_BallEvent.None;
         }
 
-        [Test]
-        public void ASpotPass_ComesDownOnTheSpot_AndIsIncompleteThereWithNobodyUnderIt()
+        private void ASpotPass_ComesDownOnTheSpot_AndIsIncompleteThereWithNobodyUnderIt()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -428,8 +418,7 @@ namespace PoFootball.Tests
             Assert.That(peak, Is.GreaterThan(SPOT_CATCH_HEIGHT), "a 25 m ball goes over heads");
         }
 
-        [Test]
-        public void ASpotPass_SailsOverTheManInTheLane_ToTheManUnderIt()
+        private void ASpotPass_SailsOverTheManInTheLane_ToTheManUnderIt()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -447,8 +436,7 @@ namespace PoFootball.Tests
             Assert.That(_ball.CarrierId, Is.EqualTo(6), "the safety under the top of the arc could not reach it");
         }
 
-        [Test]
-        public void AShortSpotPass_IsAFlatBullet_ThatTheManInTheLaneCanTake()
+        private void AShortSpotPass_IsAFlatBullet_ThatTheManInTheLaneCanTake()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -473,8 +461,7 @@ namespace PoFootball.Tests
         /// stood beside the quarterback — a "completion" that was really a
         /// handoff, and one that could never fall incomplete or be intercepted.
         /// </summary>
-        [Test]
-        public void APassIsNotCaughtByAPlayerStandingInThePocket()
+        private void APassIsNotCaughtByAPlayerStandingInThePocket()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -489,8 +476,7 @@ namespace PoFootball.Tests
             Assert.That(lineman.IsCarrier, Is.False, "an adjacent lineman must not catch it");
         }
 
-        [Test]
-        public void ACompletionIsRecordedOnThePlayModel()
+        private void ACompletionIsRecordedOnThePlayModel()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -516,8 +502,7 @@ namespace PoFootball.Tests
         // happened before the tackle does. Neither changes a rule, so these pin
         // only what the subscribers rely on.
 
-        [Test]
-        public void AThrow_AnnouncesTheReceiverItWasResolvedTo()
+        private void AThrow_AnnouncesTheReceiverItWasResolvedTo()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -535,8 +520,7 @@ namespace PoFootball.Tests
                 _thrown.Last.Speed, Is.EqualTo(Systems_BallSystem.ThrowSpeedFor(0f)).Within(1e-4f));
         }
 
-        [Test]
-        public void ACompletion_IsAnnouncedOnce_WithTheDistanceTheBallFlew()
+        private void ACompletion_IsAnnouncedOnce_WithTheDistanceTheBallFlew()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -572,8 +556,7 @@ namespace PoFootball.Tests
                 _caught.Last.AirYards, Is.GreaterThanOrEqualTo(receiverYards - radiusYards - 1f));
         }
 
-        [Test]
-        public void AnInterception_IsAnnouncedAsOne()
+        private void AnInterception_IsAnnouncedAsOne()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -596,8 +579,7 @@ namespace PoFootball.Tests
             Assert.That(_caught.Last.Intercepted, Is.True);
         }
 
-        [Test]
-        public void AnIncompletion_AnnouncesNoCatch()
+        private void AnIncompletion_AnnouncesNoCatch()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -616,8 +598,7 @@ namespace PoFootball.Tests
             Assert.That(_caught.Count, Is.EqualTo(0));
         }
 
-        [Test]
-        public void AThrowerCannotCatchItsOwnPass()
+        private void AThrowerCannotCatchItsOwnPass()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -628,8 +609,7 @@ namespace PoFootball.Tests
             Assert.That(_ball.CarrierId, Is.Not.EqualTo(Systems_Formation.QUARTERBACK_SLOT_INDEX));
         }
 
-        [Test]
-        public void ABallInFlightCannotBeTackled()
+        private void ABallInFlightCannotBeTackled()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -644,8 +624,7 @@ namespace PoFootball.Tests
         // --- Tackles ----------------------------------------------------------
 
         /// <summary>Acceptance criterion #2.</summary>
-        [Test]
-        public void ImpactAboveTheThreshold_EndsThePlayImmediately()
+        private void ImpactAboveTheThreshold_EndsThePlayImmediately()
         {
             _referee.ReportContactWithCarrier(
                 11, Systems_SimConstants.TACKLE_CLOSING_SPEED + 0.5f);
@@ -655,8 +634,7 @@ namespace PoFootball.Tests
         }
 
         /// <summary>Acceptance criterion #3 — the negative test.</summary>
-        [Test]
-        public void ImpactBelowTheThreshold_DoesNotEndThePlay()
+        private void ImpactBelowTheThreshold_DoesNotEndThePlay()
         {
             _referee.ReportContactWithCarrier(
                 11, Systems_SimConstants.TACKLE_CLOSING_SPEED - 0.5f);
@@ -670,8 +648,7 @@ namespace PoFootball.Tests
         /// defender could chase the carrier at matched speed — near-zero relative
         /// velocity — and never end the play, so no play ever ended in a tackle.
         /// </summary>
-        [Test]
-        public void ContactSustainedAtZeroClosingSpeed_EventuallyEndsThePlay()
+        private void ContactSustainedAtZeroClosingSpeed_EventuallyEndsThePlay()
         {
             for (int tick = 0; tick < Systems_SimConstants.SUSTAINED_TACKLE_TICKS; tick++)
             {
@@ -682,8 +659,7 @@ namespace PoFootball.Tests
             Assert.That(_play.Outcome, Is.EqualTo(Systems_PlayOutcome.Tackle));
         }
 
-        [Test]
-        public void BriefContact_DoesNotEndThePlay()
+        private void BriefContact_DoesNotEndThePlay()
         {
             for (int tick = 0; tick < Systems_SimConstants.SUSTAINED_TACKLE_TICKS - 1; tick++)
             {
@@ -704,8 +680,7 @@ namespace PoFootball.Tests
         /// The wrap-up is now divided between everyone with a hand on him, so a
         /// gang tackle ends the down in a fraction of the ticks one defender needs.
         /// </summary>
-        [Test]
-        public void SeveralDefendersOnOneTick_BringTheCarrierDownFaster()
+        private void SeveralDefendersOnOneTick_BringTheCarrierDownFaster()
         {
             int alone = Systems_RoleTable.TackleTicksOf(_quarterback.Role);
 
@@ -734,8 +709,7 @@ namespace PoFootball.Tests
         /// The other half of the same rule: one defender still has to do the whole
         /// job, so the division above cannot be reached by a single man hanging on.
         /// </summary>
-        [Test]
-        public void OneDefender_StillNeedsTheFullWrapUp()
+        private void OneDefender_StillNeedsTheFullWrapUp()
         {
             int needed = Systems_RoleTable.TackleTicksOf(_quarterback.Role);
 
@@ -754,8 +728,7 @@ namespace PoFootball.Tests
         /// ticks meant a tackle that had genuinely been made reset to zero and the
         /// carrier ran on.
         /// </summary>
-        [Test]
-        public void ContactBrokenForATickOrTwo_DoesNotRestartTheWrapUp()
+        private void ContactBrokenForATickOrTwo_DoesNotRestartTheWrapUp()
         {
             int needed = Systems_RoleTable.TackleTicksOf(_quarterback.Role);
 
@@ -788,8 +761,7 @@ namespace PoFootball.Tests
         /// himself up — down where he is, the way a quarterback who takes a knee is.
         /// It used to run to the trainer's ceiling and be called TimeExpired.
         /// </summary>
-        [Test]
-        public void AStationaryCarrierWithADefenderOnHim_IsDownWhereHeStopped()
+        private void AStationaryCarrierWithADefenderOnHim_IsDownWhereHeStopped()
         {
             StubPlayer hovering = (StubPlayer)_registry.Get(Systems_PlayerRegistry.CAPACITY - 1);
             hovering.Position = _quarterback.Position + new Vector2(2.5f, 0f);
@@ -802,8 +774,7 @@ namespace PoFootball.Tests
             Assert.That(_play.Outcome, Is.EqualTo(Systems_PlayOutcome.Tackle));
         }
 
-        [Test]
-        public void AStationaryCarrierWithNobodyNear_GivesHimselfUp()
+        private void AStationaryCarrierWithNobodyNear_GivesHimselfUp()
         {
             for (int tick = 0; tick < Systems_PlayModel.MAX_PHYSICS_TICKS; tick++)
             {
@@ -817,8 +788,7 @@ namespace PoFootball.Tests
         /// Acceptance criterion #6. A carrier who keeps moving with nobody laying a
         /// hand on him is a live play, and only the trainer's ceiling ends it.
         /// </summary>
-        [Test]
-        public void RunningOutTheClock_EndsAsTimeExpired()
+        private void RunningOutTheClock_EndsAsTimeExpired()
         {
             MoveEveryoneFarAway();
             _quarterback.Velocity = new Vector2(Systems_SimConstants.STALL_SPEED * 2f, 0f);
@@ -835,8 +805,7 @@ namespace PoFootball.Tests
         /// A carrier running free for the goal when the ceiling comes is gone: a
         /// touchdown, not a tackle where he happened to be.
         /// </summary>
-        [Test]
-        public void ABreakawayNobodyCanCatch_AtTheCeiling_IsATouchdown()
+        private void ABreakawayNobodyCanCatch_AtTheCeiling_IsATouchdown()
         {
             MoveEveryoneFarAway();
             _quarterback.Position = new Vector2(0f, Systems_FieldModel.ATTACKING_GOAL_LINE_Y - 20f);
@@ -851,8 +820,7 @@ namespace PoFootball.Tests
         }
 
         /// <summary>A corner between him and the goal still has him: a tackle on the spot.</summary>
-        [Test]
-        public void ABreakawayWithADefenderAhead_AtTheCeiling_IsNotATouchdown()
+        private void ABreakawayWithADefenderAhead_AtTheCeiling_IsNotATouchdown()
         {
             MoveEveryoneFarAway();
             _quarterback.Position = new Vector2(0f, Systems_FieldModel.ATTACKING_GOAL_LINE_Y - 20f);
@@ -869,8 +837,7 @@ namespace PoFootball.Tests
         }
 
         /// <summary>Acceptance criterion #4.</summary>
-        [Test]
-        public void CrossingTheGoalLine_ScoresExactlyOnce()
+        private void CrossingTheGoalLine_ScoresExactlyOnce()
         {
             _quarterback.Position =
                 new Vector2(0f, Systems_FieldModel.ATTACKING_GOAL_LINE_Y + 0.5f);
@@ -883,8 +850,7 @@ namespace PoFootball.Tests
         }
 
         /// <summary>Acceptance criterion #5.</summary>
-        [Test]
-        public void CrossingASideline_EndsOutOfBounds()
+        private void CrossingASideline_EndsOutOfBounds()
         {
             _quarterback.Position = new Vector2(Systems_FieldModel.HALF_WIDTH + 1f, 0f);
 
@@ -893,8 +859,7 @@ namespace PoFootball.Tests
             Assert.That(_play.Outcome, Is.EqualTo(Systems_PlayOutcome.OutOfBounds));
         }
 
-        [Test]
-        public void DeadBallSpot_IsAlwaysInsideTheField()
+        private void DeadBallSpot_IsAlwaysInsideTheField()
         {
             _quarterback.Position = new Vector2(9999f, 9999f);
 
@@ -905,8 +870,7 @@ namespace PoFootball.Tests
                 Is.LessThanOrEqualTo(Systems_FieldModel.HALF_WIDTH + 1e-3f));
         }
 
-        [Test]
-        public void TicksDoNotAdvance_WhileThePlayIsDead()
+        private void TicksDoNotAdvance_WhileThePlayIsDead()
         {
             _referee.FixedTick();
             _referee.ReportContactWithCarrier(11, 5f);
@@ -923,8 +887,7 @@ namespace PoFootball.Tests
         // Being in position used to be the whole of every skill. These pin what
         // happens when the man in position does not make the play.
 
-        [Test]
-        public void AMissedHit_DoesNotEndThePlay()
+        private void AMissedHit_DoesNotEndThePlay()
         {
             _skill.HitMade = false;
 
@@ -935,8 +898,7 @@ namespace PoFootball.Tests
             Assert.That(_tackled.Count, Is.EqualTo(0));
         }
 
-        [Test]
-        public void ABrokenWrapUp_HasToBeMadeAllOverAgain()
+        private void ABrokenWrapUp_HasToBeMadeAllOverAgain()
         {
             int needed = Systems_RoleTable.TackleTicksOf(_quarterback.Role);
             _skill.WrapUpsToBreak = 1;
@@ -968,8 +930,7 @@ namespace PoFootball.Tests
             Assert.That(_skill.WrapUpRolls, Is.EqualTo(2), "one roll per wrap-up, not per tick");
         }
 
-        [Test]
-        public void AWrapUpWithABodyOnHim_IsNotAnArmTackle()
+        private void AWrapUpWithABodyOnHim_IsNotAnArmTackle()
         {
             int needed = Systems_RoleTable.TackleTicksOf(_quarterback.Role);
 
@@ -987,8 +948,7 @@ namespace PoFootball.Tests
         /// A defender within reach who never touches the carrier — the dive at his
         /// ankles. It still brings him down, and it is rolled as the weaker tackle.
         /// </summary>
-        [Test]
-        public void AWrapUpOnReachAlone_IsAnArmTackle()
+        private void AWrapUpOnReachAlone_IsAnArmTackle()
         {
             MoveEveryoneFarAway();
 
@@ -1007,8 +967,7 @@ namespace PoFootball.Tests
             Assert.That(_skill.LastWrapUpWasArmOnly, Is.True);
         }
 
-        [Test]
-        public void ADroppedPass_IsIncomplete()
+        private void ADroppedPass_IsIncomplete()
         {
             _skill.CatchHeld = false;
             _quarterback.Position = Vector2.zero;
@@ -1025,8 +984,7 @@ namespace PoFootball.Tests
             Assert.That(_caught.Count, Is.EqualTo(0));
         }
 
-        [Test]
-        public void ADroppedInterception_IsIncomplete()
+        private void ADroppedInterception_IsIncomplete()
         {
             _skill.InterceptionHeld = false;
             _quarterback.Position = Vector2.zero;
@@ -1048,8 +1006,7 @@ namespace PoFootball.Tests
         /// The revision 11 rule, kept: a defender beside the ball, not close enough
         /// to catch it himself, takes it away from a receiver who is.
         /// </summary>
-        [Test]
-        public void ACoveredCatch_IsBrokenUp_WhenTheDefenderGetsAHandOnIt()
+        private void ACoveredCatch_IsBrokenUp_WhenTheDefenderGetsAHandOnIt()
         {
             ThrowAtACoveredReceiver();
             RunUntilTheBallIsDown();
@@ -1057,8 +1014,7 @@ namespace PoFootball.Tests
             Assert.That(_play.Outcome, Is.EqualTo(Systems_PlayOutcome.Incompletion));
         }
 
-        [Test]
-        public void ACoveredCatch_IsMade_WhenTheDefenderDoesNot()
+        private void ACoveredCatch_IsMade_WhenTheDefenderDoesNot()
         {
             _skill.BrokenUp = false;
 
@@ -1071,8 +1027,7 @@ namespace PoFootball.Tests
 
         // --- The curves Systems_SeededSkillModel draws against ----------------
 
-        [Test]
-        public void ThrowError_GrowsWithDistanceAndFatigue_AndStaysInsideItsSpread()
+        private void ThrowError_GrowsWithDistanceAndFatigue_AndStaysInsideItsSpread()
         {
             float near = Systems_SeededSkillModel.ThrowSpreadDegrees(5f, 0f);
             float far = Systems_SeededSkillModel.ThrowSpreadDegrees(35f, 0f);
@@ -1096,8 +1051,7 @@ namespace PoFootball.Tests
             Assert.That(anyError, Is.True, "a throw that never misses is the defect this fixes");
         }
 
-        [Test]
-        public void ADefenderOnTheBall_BreaksUpMoreThanOneAtArmsLength()
+        private void ADefenderOnTheBall_BreaksUpMoreThanOneAtArmsLength()
         {
             float onTheBall = Systems_SeededSkillModel.BreakUpChance(0f);
             float atTheEdge = Systems_SeededSkillModel.BreakUpChance(
@@ -1112,8 +1066,7 @@ namespace PoFootball.Tests
             Assert.That(onTheBall, Is.GreaterThan(atTheEdge));
         }
 
-        [Test]
-        public void NoSkill_FailsMoreOftenThanItsCeiling()
+        private void NoSkill_FailsMoreOftenThanItsCeiling()
         {
             float ceiling = Systems_SimConstants.SKILL_FAILURE_CEILING;
 
@@ -1129,8 +1082,7 @@ namespace PoFootball.Tests
                 Is.LessThanOrEqualTo(ceiling));
         }
 
-        [Test]
-        public void AnArmTackle_BreaksMoreEasily_AndHelpMakesAnyWrapUpHarderToBreak()
+        private void AnArmTackle_BreaksMoreEasily_AndHelpMakesAnyWrapUpHarderToBreak()
         {
             Systems_PlayerRole back = Systems_PlayerRole.RunningBack;
 
@@ -1142,8 +1094,7 @@ namespace PoFootball.Tests
             Assert.That(gang, Is.LessThan(body));
         }
 
-        [Test]
-        public void ATiredCarrier_EscapesLess_AndATiredTacklerMissesMore()
+        private void ATiredCarrier_EscapesLess_AndATiredTacklerMissesMore()
         {
             Systems_PlayerRole back = Systems_PlayerRole.RunningBack;
             float fresh = Systems_SeededSkillModel.MissedHitChance(back, 0f, 0f);
@@ -1234,8 +1185,7 @@ namespace PoFootball.Tests
             _referee.ResetContactTracking();
         }
 
-        [Test]
-        public void AnInterception_IsReturnedRatherThanWhistled()
+        private void AnInterception_IsReturnedRatherThanWhistled()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -1265,8 +1215,7 @@ namespace PoFootball.Tests
             Assert.That(_play.ScoringSide, Is.EqualTo(Systems_TeamSide.Defense));
         }
 
-        [Test]
-        public void AReturnerDownedShortOfAScore_IsTheInterceptionWhereHeWentDown()
+        private void AReturnerDownedShortOfAScore_IsTheInterceptionWhereHeWentDown()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -1292,8 +1241,7 @@ namespace PoFootball.Tests
             Assert.That(_play.DeadBallSpot.y, Is.EqualTo(-10f).Within(0.1f));
         }
 
-        [Test]
-        public void AStrippedBall_IsLooseAndTheOffenseCanFallOnIt()
+        private void AStrippedBall_IsLooseAndTheOffenseCanFallOnIt()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -1317,8 +1265,7 @@ namespace PoFootball.Tests
             Assert.That(_play.PossessionChanged, Is.False);
         }
 
-        [Test]
-        public void ALooseBallTheDefenseFallsOn_IsItsToReturn()
+        private void ALooseBallTheDefenseFallsOn_IsItsToReturn()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -1336,8 +1283,7 @@ namespace PoFootball.Tests
             Assert.That(_play.ReturnOutcome, Is.EqualTo(Systems_PlayOutcome.FumbleLost));
         }
 
-        [Test]
-        public void ABallTheOffenseKnocksOutTheBackOfItsOwnEndZone_IsASafety()
+        private void ABallTheOffenseKnocksOutTheBackOfItsOwnEndZone_IsASafety()
         {
             MoveEveryoneFarAway();
             _quarterback.Position = new Vector2(0f, -100f);
@@ -1354,8 +1300,7 @@ namespace PoFootball.Tests
             Assert.That(_play.ScoringSide, Is.EqualTo(Systems_TeamSide.Defense));
         }
 
-        [Test]
-        public void APunt_LeavesTheFootAtItsOperationTime()
+        private void APunt_LeavesTheFootAtItsOperationTime()
         {
             BeginKick(Systems_PlayKind.Punt, 0f, Systems_SimConstants.PUNT_DEPTH_YARDS * Systems_FieldModel.YARD);
 
@@ -1373,8 +1318,7 @@ namespace PoFootball.Tests
             Assert.That(_play.WasKicked, Is.True);
         }
 
-        [Test]
-        public void AnUnfieldedPunt_TouchedByTheCoverTeam_IsTheReceiversBallThere()
+        private void AnUnfieldedPunt_TouchedByTheCoverTeam_IsTheReceiversBallThere()
         {
             BeginKick(Systems_PlayKind.Punt, -20f, Systems_SimConstants.PUNT_DEPTH_YARDS * Systems_FieldModel.YARD);
 
@@ -1392,8 +1336,7 @@ namespace PoFootball.Tests
             Assert.That(_play.ScoringSide, Is.EqualTo(Systems_TeamSide.Defense), "the receivers' ball");
         }
 
-        [Test]
-        public void APuntFieldedWithACoverManOnHim_IsAFairCatch()
+        private void APuntFieldedWithACoverManOnHim_IsAFairCatch()
         {
             BeginKick(Systems_PlayKind.Punt, -20f, Systems_SimConstants.PUNT_DEPTH_YARDS * Systems_FieldModel.YARD);
 
@@ -1411,8 +1354,7 @@ namespace PoFootball.Tests
             Assert.That(_play.DeadBallSpot.y, Is.EqualTo(returner.Position.y).Within(0.1f));
         }
 
-        [Test]
-        public void AFieldGoalStraightDownTheMiddle_IsGood()
+        private void AFieldGoalStraightDownTheMiddle_IsGood()
         {
             float lineOfScrimmage = Systems_FieldModel.ATTACKING_GOAL_LINE_Y
                 - (20f * Systems_FieldModel.YARD);
@@ -1426,8 +1368,7 @@ namespace PoFootball.Tests
             Assert.That(_play.Outcome, Is.EqualTo(Systems_PlayOutcome.FieldGoalGood));
         }
 
-        [Test]
-        public void AFieldGoalBeyondTheKickersLeg_IsNoGood()
+        private void AFieldGoalBeyondTheKickersLeg_IsNoGood()
         {
             _skill.KickDistanceYards = 30f;
 
@@ -1443,8 +1384,7 @@ namespace PoFootball.Tests
             Assert.That(_play.Outcome, Is.EqualTo(Systems_PlayOutcome.FieldGoalMissed));
         }
 
-        [Test]
-        public void ARusherOnTheKick_CanBlockIt()
+        private void ARusherOnTheKick_CanBlockIt()
         {
             _skill.KickBlocked = true;
 
@@ -1473,8 +1413,7 @@ namespace PoFootball.Tests
         /// A kicker who reaches the line before his run-up is over kicks it there.
         /// He used to cross it holding the ball, and the kicking team kept it.
         /// </summary>
-        [Test]
-        public void AKickerWhoReachesTheLineEarly_KicksItThere()
+        private void AKickerWhoReachesTheLineEarly_KicksItThere()
         {
             float ownThirtyFive = Systems_FieldModel.OWN_GOAL_LINE_Y
                 + (Systems_GameRules.KICKOFF_YARD_LINE * Systems_FieldModel.YARD);
@@ -1493,8 +1432,7 @@ namespace PoFootball.Tests
         /// The kicker may not pitch a kickoff to a team-mate before he kicks it. He
         /// could, and the kicking team ran the "kickoff" downfield and kept it.
         /// </summary>
-        [Test]
-        public void AKickoffCannotBePitchedBeforeItIsKicked()
+        private void AKickoffCannotBePitchedBeforeItIsKicked()
         {
             float ownThirtyFive = Systems_FieldModel.OWN_GOAL_LINE_Y
                 + (Systems_GameRules.KICKOFF_YARD_LINE * Systems_FieldModel.YARD);
@@ -1508,8 +1446,7 @@ namespace PoFootball.Tests
             Assert.That(_ball.CarrierId, Is.EqualTo(Systems_Formation.QUARTERBACK_SLOT_INDEX));
         }
 
-        [Test]
-        public void AKickoffIntoTheEndZone_IsATouchback()
+        private void AKickoffIntoTheEndZone_IsATouchback()
         {
             _skill.KickDistanceYards = 70f;
 
@@ -1522,8 +1459,7 @@ namespace PoFootball.Tests
             Assert.That(_play.Outcome, Is.EqualTo(Systems_PlayOutcome.Touchback));
         }
 
-        [Test]
-        public void APitchToATrailingTeamMate_KeepsThePlayAlive()
+        private void APitchToATrailingTeamMate_KeepsThePlayAlive()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -1543,8 +1479,7 @@ namespace PoFootball.Tests
             Assert.That(_play.Phase, Is.EqualTo(Systems_PlayPhase.Live));
         }
 
-        [Test]
-        public void ADroppedPitch_IsALiveBall()
+        private void ADroppedPitch_IsALiveBall()
         {
             _skill.LateralCaught = false;
             _quarterback.Position = Vector2.zero;
@@ -1563,8 +1498,7 @@ namespace PoFootball.Tests
             Assert.That(_play.Phase, Is.EqualTo(Systems_PlayPhase.Live), "not an incompletion");
         }
 
-        [Test]
-        public void NobodyAheadOfTheCarrier_CanBePitchedTo()
+        private void NobodyAheadOfTheCarrier_CanBePitchedTo()
         {
             _quarterback.Position = Vector2.zero;
             MoveEveryoneFarAway();
@@ -1575,8 +1509,7 @@ namespace PoFootball.Tests
             Assert.That(_ball.IsHeld, Is.True);
         }
 
-        [Test]
-        public void ACarrierHeldUpInContact_IsDownByForwardProgress()
+        private void ACarrierHeldUpInContact_IsDownByForwardProgress()
         {
             _skill.WrapUpsToBreak = 100000;
             MoveEveryoneFarAway();
@@ -1615,8 +1548,7 @@ namespace PoFootball.Tests
         /// body jostling well above STALL_SPEED. Neither forward progress (no
         /// contact) nor the stall (too fast) could end it; it ran to the ceiling.
         /// </summary>
-        [Test]
-        public void ACarrierDrivenBackInACrowdWithoutBeingTouched_IsDownWhereHeWasStopped()
+        private void ACarrierDrivenBackInACrowdWithoutBeingTouched_IsDownWhereHeWasStopped()
         {
             _skill.WrapUpsToBreak = 100000;
             MoveEveryoneFarAway();
@@ -1652,8 +1584,7 @@ namespace PoFootball.Tests
         }
 
         /// <summary>The other side of the same rule: a carrier still going forward in a crowd plays on.</summary>
-        [Test]
-        public void ACarrierGainingGroundInACrowd_PlaysOn()
+        private void ACarrierGainingGroundInACrowd_PlaysOn()
         {
             _skill.WrapUpsToBreak = 100000;
             MoveEveryoneFarAway();
@@ -1686,8 +1617,7 @@ namespace PoFootball.Tests
         /// field with two defenders trailing him, nobody touching him, is going
         /// somewhere, and plays on.
         /// </summary>
-        [Test]
-        public void ACarrierRunningAcrossTheFieldWithDefendersTrailing_PlaysOn()
+        private void ACarrierRunningAcrossTheFieldWithDefendersTrailing_PlaysOn()
         {
             _skill.WrapUpsToBreak = 100000;
             MoveEveryoneFarAway();
@@ -1716,8 +1646,7 @@ namespace PoFootball.Tests
         }
 
         /// <summary>One pursuer within reach of a carrier who is going nowhere is a chase, not a crowd.</summary>
-        [Test]
-        public void OnePursuerAndNoContact_IsNotACrowd()
+        private void OnePursuerAndNoContact_IsNotACrowd()
         {
             _skill.WrapUpsToBreak = 100000;
             MoveEveryoneFarAway();
@@ -1742,8 +1671,7 @@ namespace PoFootball.Tests
             Assert.That(_play.Phase, Is.EqualTo(Systems_PlayPhase.Live));
         }
 
-        [Test]
-        public void AThrowAtNobodyFromThePocket_IsIntentionalGrounding()
+        private void AThrowAtNobodyFromThePocket_IsIntentionalGrounding()
         {
             _quarterback.Position = new Vector2(0f, -5f);
             MoveEveryoneFarAway();
@@ -1756,8 +1684,7 @@ namespace PoFootball.Tests
             Assert.That(_play.HasFoul(Systems_TeamSide.Offense, Systems_FoulType.IntentionalGrounding), Is.True);
         }
 
-        [Test]
-        public void AThrowawayFromOutsideTheBoxPastTheLine_IsLegal()
+        private void AThrowawayFromOutsideTheBoxPastTheLine_IsLegal()
         {
             _quarterback.Position = new Vector2(
                 Systems_SimConstants.TACKLE_BOX_HALF_WIDTH + 2f, -2f);
@@ -1771,8 +1698,7 @@ namespace PoFootball.Tests
             Assert.That(_play.FoulCount, Is.Zero);
         }
 
-        [Test]
-        public void TheQuarterbackDownedBehindTheLineBeforeHeThrows_IsASack()
+        private void TheQuarterbackDownedBehindTheLineBeforeHeThrows_IsASack()
         {
             _quarterback.Position = new Vector2(0f, -5f);
             MoveEveryoneFarAway();
@@ -1844,8 +1770,7 @@ namespace PoFootball.Tests
         /// him while FACING him. That is a block on his chest. It was judged by his
         /// velocity until 2026-10-17 and was most of football_base19's flags.
         /// </summary>
-        [Test]
-        public void BlockingABackpedallingDefenderInTheChest_IsLegal()
+        private void BlockingABackpedallingDefenderInTheChest_IsLegal()
         {
             int flagged = BlockInTheBackFlags(new Vector2(12f, 8f), Vector2.down, 100);
 
@@ -1857,8 +1782,7 @@ namespace PoFootball.Tests
         /// collision: at BLOCK_IN_BACK_CALL_CHANCE a play, not one roll a bump.
         /// Twenty rolls a play flagged ~96 plays in 100.
         /// </summary>
-        [Test]
-        public void ABlockInTheBack_IsJudgedOnceAPlay_NotOnEveryBump()
+        private void ABlockInTheBack_IsJudgedOnceAPlay_NotOnEveryBump()
         {
             int flagged = BlockInTheBackFlags(new Vector2(12f, 8f), Vector2.up, 100);
 
@@ -1866,16 +1790,14 @@ namespace PoFootball.Tests
         }
 
         /// <summary>Between the tackles and within three yards of the line, it is legal (NFL Rule 12-1-3).</summary>
-        [Test]
-        public void ABlockFromBehindInCloseLinePlay_IsLegal()
+        private void ABlockFromBehindInCloseLinePlay_IsLegal()
         {
             int flagged = BlockInTheBackFlags(new Vector2(1f, 0.5f), Vector2.up, 100);
 
             Assert.That(flagged, Is.Zero);
         }
 
-        [Test]
-        public void AnOffensivePlayerMovingBeforeTheSnap_IsAFalseStart()
+        private void AnOffensivePlayerMovingBeforeTheSnap_IsAFalseStart()
         {
             _play.BeginEpisode(0f, _quarterback.Position.y, 1, Systems_GameRules.YARDS_TO_GAIN);
 
@@ -1886,8 +1808,7 @@ namespace PoFootball.Tests
             Assert.That(_play.HasFoul(Systems_TeamSide.Offense, Systems_FoulType.FalseStart), Is.True);
         }
 
-        [Test]
-        public void ADefenderInTheNeutralZoneBeforeTheSnap_IsOffside()
+        private void ADefenderInTheNeutralZoneBeforeTheSnap_IsOffside()
         {
             _play.BeginEpisode(0f, _quarterback.Position.y, 1, Systems_GameRules.YARDS_TO_GAIN);
 
@@ -1898,8 +1819,7 @@ namespace PoFootball.Tests
             Assert.That(_play.HasFoul(Systems_TeamSide.Defense, Systems_FoulType.Offside), Is.True);
         }
 
-        [Test]
-        public void SetTeams_AreSnappedAfterThePreSnap()
+        private void SetTeams_AreSnappedAfterThePreSnap()
         {
             _play.BeginEpisode(0f, _quarterback.Position.y, 1, Systems_GameRules.YARDS_TO_GAIN);
 
@@ -1917,8 +1837,7 @@ namespace PoFootball.Tests
         /// count, so the pre-snap — and the kick window inside it — starts from
         /// zero once the gate opens (Systems_ISnapGate).
         /// </summary>
-        [Test]
-        public void AShutSnapGate_HoldsThePreSnapAtItsFirstTick()
+        private void AShutSnapGate_HoldsThePreSnapAtItsFirstTick()
         {
             _play.BeginEpisode(0f, _quarterback.Position.y, 4, Systems_GameRules.YARDS_TO_GAIN);
             _gate.IsOpen = false;
@@ -1942,8 +1861,7 @@ namespace PoFootball.Tests
             Assert.That(_play.Phase, Is.EqualTo(Systems_PlayPhase.Live));
         }
 
-        [Test]
-        public void AKickIsCalledBeforeTheSnapOnFourthDownOnly()
+        private void AKickIsCalledBeforeTheSnapOnFourthDownOnly()
         {
             Systems_PlayModel fourth = new Systems_PlayModel();
             fourth.BeginEpisode(0f, 0f, 4, 8f);
@@ -1978,6 +1896,118 @@ namespace PoFootball.Tests
 
                 ((StubPlayer)_registry.Get(slot)).Position = new Vector2(-200f, -200f + slot);
             }
+        }
+
+        private void RunCase(System.Action body)
+        {
+            SetUp();
+            body();
+        }
+
+        [Test]
+        public void Systems_Referee_Group1()
+        {
+            RunCase(() => TheQuarterbackStartsEveryPlayWithTheBall());
+            RunCase(() => ThePlayCall_LatchesOnceAndIgnoresLaterChanges());
+            RunCase(() => AHandoffCompletes_WhenTheQuarterbackReachesTheBack());
+            RunCase(() => AHandoffDoesNotHappen_WhenTheBackIsOutOfReach());
+            RunCase(() => NoHandoffHappens_OnAPassCall());
+            RunCase(() => AnUncaughtPass_IsRuledIncomplete());
+            RunCase(() => ADefenderCatchingAPass_IsAnInterception());
+            RunCase(() => AReceiverCatchingAPass_KeepsThePlayAlive());
+            RunCase(() => ASpotPass_ComesDownOnTheSpot_AndIsIncompleteThereWithNobodyUnderIt());
+            RunCase(() => ASpotPass_SailsOverTheManInTheLane_ToTheManUnderIt());
+            RunCase(() => AShortSpotPass_IsAFlatBullet_ThatTheManInTheLaneCanTake());
+            RunCase(() => APassIsNotCaughtByAPlayerStandingInThePocket());
+            RunCase(() => ACompletionIsRecordedOnThePlayModel());
+            RunCase(() => AThrow_AnnouncesTheReceiverItWasResolvedTo());
+            RunCase(() => ACompletion_IsAnnouncedOnce_WithTheDistanceTheBallFlew());
+            RunCase(() => AnInterception_IsAnnouncedAsOne());
+            RunCase(() => AnIncompletion_AnnouncesNoCatch());
+        }
+
+        [Test]
+        public void Systems_Referee_Group2()
+        {
+            RunCase(() => AThrowerCannotCatchItsOwnPass());
+            RunCase(() => ABallInFlightCannotBeTackled());
+            RunCase(() => ImpactAboveTheThreshold_EndsThePlayImmediately());
+            RunCase(() => ImpactBelowTheThreshold_DoesNotEndThePlay());
+            RunCase(() => ContactSustainedAtZeroClosingSpeed_EventuallyEndsThePlay());
+            RunCase(() => BriefContact_DoesNotEndThePlay());
+            RunCase(() => SeveralDefendersOnOneTick_BringTheCarrierDownFaster());
+            RunCase(() => OneDefender_StillNeedsTheFullWrapUp());
+            RunCase(() => ContactBrokenForATickOrTwo_DoesNotRestartTheWrapUp());
+            RunCase(() => AStationaryCarrierWithADefenderOnHim_IsDownWhereHeStopped());
+            RunCase(() => AStationaryCarrierWithNobodyNear_GivesHimselfUp());
+            RunCase(() => RunningOutTheClock_EndsAsTimeExpired());
+            RunCase(() => ABreakawayNobodyCanCatch_AtTheCeiling_IsATouchdown());
+            RunCase(() => ABreakawayWithADefenderAhead_AtTheCeiling_IsNotATouchdown());
+            RunCase(() => CrossingTheGoalLine_ScoresExactlyOnce());
+            RunCase(() => CrossingASideline_EndsOutOfBounds());
+            RunCase(() => DeadBallSpot_IsAlwaysInsideTheField());
+        }
+
+        [Test]
+        public void Systems_Referee_Group3()
+        {
+            RunCase(() => TicksDoNotAdvance_WhileThePlayIsDead());
+            RunCase(() => AMissedHit_DoesNotEndThePlay());
+            RunCase(() => ABrokenWrapUp_HasToBeMadeAllOverAgain());
+            RunCase(() => AWrapUpWithABodyOnHim_IsNotAnArmTackle());
+            RunCase(() => AWrapUpOnReachAlone_IsAnArmTackle());
+            RunCase(() => ADroppedPass_IsIncomplete());
+            RunCase(() => ADroppedInterception_IsIncomplete());
+            RunCase(() => ACoveredCatch_IsBrokenUp_WhenTheDefenderGetsAHandOnIt());
+            RunCase(() => ACoveredCatch_IsMade_WhenTheDefenderDoesNot());
+            RunCase(() => ThrowError_GrowsWithDistanceAndFatigue_AndStaysInsideItsSpread());
+            RunCase(() => ADefenderOnTheBall_BreaksUpMoreThanOneAtArmsLength());
+            RunCase(() => NoSkill_FailsMoreOftenThanItsCeiling());
+            RunCase(() => AnArmTackle_BreaksMoreEasily_AndHelpMakesAnyWrapUpHarderToBreak());
+            RunCase(() => ATiredCarrier_EscapesLess_AndATiredTacklerMissesMore());
+            RunCase(() => AnInterception_IsReturnedRatherThanWhistled());
+            RunCase(() => AReturnerDownedShortOfAScore_IsTheInterceptionWhereHeWentDown());
+            RunCase(() => AStrippedBall_IsLooseAndTheOffenseCanFallOnIt());
+        }
+
+        [Test]
+        public void Systems_Referee_Group4()
+        {
+            RunCase(() => ALooseBallTheDefenseFallsOn_IsItsToReturn());
+            RunCase(() => ABallTheOffenseKnocksOutTheBackOfItsOwnEndZone_IsASafety());
+            RunCase(() => APunt_LeavesTheFootAtItsOperationTime());
+            RunCase(() => AnUnfieldedPunt_TouchedByTheCoverTeam_IsTheReceiversBallThere());
+            RunCase(() => APuntFieldedWithACoverManOnHim_IsAFairCatch());
+            RunCase(() => AFieldGoalStraightDownTheMiddle_IsGood());
+            RunCase(() => AFieldGoalBeyondTheKickersLeg_IsNoGood());
+            RunCase(() => ARusherOnTheKick_CanBlockIt());
+            RunCase(() => AKickerWhoReachesTheLineEarly_KicksItThere());
+            RunCase(() => AKickoffCannotBePitchedBeforeItIsKicked());
+            RunCase(() => AKickoffIntoTheEndZone_IsATouchback());
+            RunCase(() => APitchToATrailingTeamMate_KeepsThePlayAlive());
+            RunCase(() => ADroppedPitch_IsALiveBall());
+            RunCase(() => NobodyAheadOfTheCarrier_CanBePitchedTo());
+            RunCase(() => ACarrierHeldUpInContact_IsDownByForwardProgress());
+            RunCase(() => ACarrierDrivenBackInACrowdWithoutBeingTouched_IsDownWhereHeWasStopped());
+            RunCase(() => ACarrierGainingGroundInACrowd_PlaysOn());
+        }
+
+        [Test]
+        public void Systems_Referee_Group5()
+        {
+            RunCase(() => ACarrierRunningAcrossTheFieldWithDefendersTrailing_PlaysOn());
+            RunCase(() => OnePursuerAndNoContact_IsNotACrowd());
+            RunCase(() => AThrowAtNobodyFromThePocket_IsIntentionalGrounding());
+            RunCase(() => AThrowawayFromOutsideTheBoxPastTheLine_IsLegal());
+            RunCase(() => TheQuarterbackDownedBehindTheLineBeforeHeThrows_IsASack());
+            RunCase(() => BlockingABackpedallingDefenderInTheChest_IsLegal());
+            RunCase(() => ABlockInTheBack_IsJudgedOnceAPlay_NotOnEveryBump());
+            RunCase(() => ABlockFromBehindInCloseLinePlay_IsLegal());
+            RunCase(() => AnOffensivePlayerMovingBeforeTheSnap_IsAFalseStart());
+            RunCase(() => ADefenderInTheNeutralZoneBeforeTheSnap_IsOffside());
+            RunCase(() => SetTeams_AreSnappedAfterThePreSnap());
+            RunCase(() => AShutSnapGate_HoldsThePreSnapAtItsFirstTick());
+            RunCase(() => AKickIsCalledBeforeTheSnapOnFourthDownOnly());
         }
     }
 }

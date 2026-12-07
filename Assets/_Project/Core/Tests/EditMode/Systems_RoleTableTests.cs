@@ -29,8 +29,7 @@ namespace PoFootball.Tests
         /// succeeds and training still appears to run — the affected agents simply
         /// never receive actions, silently, for the whole run.
         /// </summary>
-        [Test]
-        public void BehaviorNames_MatchTheTrainerConfigKeys()
+        private void BehaviorNames_MatchTheTrainerConfigKeys()
         {
             string yaml = ReadTrainerConfig();
 
@@ -51,8 +50,7 @@ namespace PoFootball.Tests
         /// never receives a single experience from — it shows up as a flat ELO
         /// curve rather than as an error.
         /// </summary>
-        [Test]
-        public void TrainerConfigKeys_AllHaveABrainBehindThem()
+        private void TrainerConfigKeys_AllHaveABrainBehindThem()
         {
             string yaml = ReadTrainerConfig();
             string[] lines = yaml.Split('\n');
@@ -106,8 +104,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void BehaviorNames_AreDistinct()
+        private void BehaviorNames_AreDistinct()
         {
             Array groups = Enum.GetValues(typeof(Systems_BrainGroup));
             string[] names = new string[groups.Length];
@@ -120,8 +117,7 @@ namespace PoFootball.Tests
             Assert.That(names, Is.Unique);
         }
 
-        [Test]
-        public void BrainGroups_HaveTheExpectedAgentCounts()
+        private void BrainGroups_HaveTheExpectedAgentCounts()
         {
             int[] counts = new int[Enum.GetValues(typeof(Systems_BrainGroup)).Length];
 
@@ -143,8 +139,7 @@ namespace PoFootball.Tests
         /// forever; PPO simply never fills its buffer and the run stalls without an
         /// error message.
         /// </summary>
-        [Test]
-        public void EveryBrainGroup_HasAtLeastOneAgentOnTheField()
+        private void EveryBrainGroup_HasAtLeastOneAgentOnTheField()
         {
             foreach (Systems_BrainGroup group in Enum.GetValues(typeof(Systems_BrainGroup)))
             {
@@ -169,8 +164,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void EveryBrainGroup_SitsEntirelyOnOneTeam()
+        private void EveryBrainGroup_SitsEntirelyOnOneTeam()
         {
             // Asymmetric self-play depends on this: a behavior spanning both team
             // ids would have no coherent opponent to be rated against.
@@ -205,8 +199,7 @@ namespace PoFootball.Tests
         /// aim vector. Two would mean two policies latching calls against each
         /// other; none would mean no play is ever called.
         /// </summary>
-        [Test]
-        public void ExactlyOneBrain_CarriesTheQuarterbackActions()
+        private void ExactlyOneBrain_CarriesTheQuarterbackActions()
         {
             int count = 0;
 
@@ -225,8 +218,7 @@ namespace PoFootball.Tests
         /// And the role that carries them must be the one player holding the ball
         /// at the snap, or the call is latched by somebody who cannot execute it.
         /// </summary>
-        [Test]
-        public void TheQuarterbackBrain_BelongsToTheSnapTaker()
+        private void TheQuarterbackBrain_BelongsToTheSnapTaker()
         {
             Systems_PlayerRole snapTaker =
                 Systems_Formation.RoleFor(Systems_Formation.QUARTERBACK_SLOT_INDEX);
@@ -253,8 +245,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void LinemenAreSlowerThanSkillPlayers()
+        private void LinemenAreSlowerThanSkillPlayers()
         {
             Assert.That(
                 Systems_RoleTable.TopSpeedOf(Systems_PlayerRole.OffensiveLine),
@@ -265,8 +256,7 @@ namespace PoFootball.Tests
                 Is.LessThan(Systems_RoleTable.TopSpeedOf(Systems_PlayerRole.Cornerback)));
         }
 
-        [Test]
-        public void LinemenAreHeavierThanSkillPlayers()
+        private void LinemenAreHeavierThanSkillPlayers()
         {
             Assert.That(
                 Systems_RoleTable.MassOf(Systems_PlayerRole.OffensiveLine),
@@ -279,8 +269,7 @@ namespace PoFootball.Tests
         /// TopSpeedOf silently reverts to being nothing but an observation
         /// normalizer — which is exactly what it was through base03.
         /// </summary>
-        [Test]
-        public void DriveForce_IsDerivedSoTerminalVelocityEqualsTopSpeed()
+        private void DriveForce_IsDerivedSoTerminalVelocityEqualsTopSpeed()
         {
             foreach (Systems_PlayerRole role in Enum.GetValues(typeof(Systems_PlayerRole)))
             {
@@ -295,8 +284,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void SteerTorque_IsDerivedSoTerminalAngularVelocityEqualsTurnRate()
+        private void SteerTorque_IsDerivedSoTerminalAngularVelocityEqualsTurnRate()
         {
             foreach (Systems_PlayerRole role in Enum.GetValues(typeof(Systems_PlayerRole)))
             {
@@ -314,8 +302,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void EveryTopSpeed_IsBelowTheBodyVelocityClamp()
+        private void EveryTopSpeed_IsBelowTheBodyVelocityClamp()
         {
             foreach (Systems_PlayerRole role in Enum.GetValues(typeof(Systems_PlayerRole)))
             {
@@ -326,8 +313,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void RoleCount_CoversEveryEnumValue()
+        private void RoleCount_CoversEveryEnumValue()
         {
             Assert.That(
                 Enum.GetValues(typeof(Systems_PlayerRole)).Length,
@@ -368,6 +354,30 @@ namespace PoFootball.Tests
             Array.Sort(candidates, StringComparer.Ordinal);
 
             return candidates[candidates.Length - 1];
+        }
+
+        [Test]
+        public void Systems_RoleTable_Group1()
+        {
+            BehaviorNames_MatchTheTrainerConfigKeys();
+            TrainerConfigKeys_AllHaveABrainBehindThem();
+            BehaviorNames_AreDistinct();
+            BrainGroups_HaveTheExpectedAgentCounts();
+            EveryBrainGroup_HasAtLeastOneAgentOnTheField();
+            EveryBrainGroup_SitsEntirelyOnOneTeam();
+            ExactlyOneBrain_CarriesTheQuarterbackActions();
+        }
+
+        [Test]
+        public void Systems_RoleTable_Group2()
+        {
+            TheQuarterbackBrain_BelongsToTheSnapTaker();
+            LinemenAreSlowerThanSkillPlayers();
+            LinemenAreHeavierThanSkillPlayers();
+            DriveForce_IsDerivedSoTerminalVelocityEqualsTopSpeed();
+            SteerTorque_IsDerivedSoTerminalAngularVelocityEqualsTurnRate();
+            EveryTopSpeed_IsBelowTheBodyVelocityClamp();
+            RoleCount_CoversEveryEnumValue();
         }
     }
 }

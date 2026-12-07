@@ -136,8 +136,7 @@ namespace PoFootball.Tests
             return registry;
         }
 
-        [Test]
-        public void TrainingBoundary_RewardsAndEndsEveryPlayerExactlyOnce()
+        private void TrainingBoundary_RewardsAndEndsEveryPlayerExactlyOnce()
         {
             Systems_PlayerRegistry registry = FillRegistry(out StubAgent[] agents);
 
@@ -158,8 +157,7 @@ namespace PoFootball.Tests
         /// an ML-Agents episode requests the next decision, so every reward for a
         /// play has to be paid before any episode for that play is closed.
         /// </summary>
-        [Test]
-        public void TrainingBoundary_PaysEveryRewardBeforeClosingAnyEpisode()
+        private void TrainingBoundary_PaysEveryRewardBeforeClosingAnyEpisode()
         {
             Systems_PlayerRegistry registry = FillRegistry(out StubAgent[] agents);
 
@@ -175,8 +173,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void TrainingBoundary_SkipsPlayersThatDoNotTrain()
+        private void TrainingBoundary_SkipsPlayersThatDoNotTrain()
         {
             Systems_PlayerRegistry registry = new Systems_PlayerRegistry();
 
@@ -200,8 +197,7 @@ namespace PoFootball.Tests
         /// The whole point of the split: in a played game the reward pipeline is
         /// not merely ignored, it is never entered.
         /// </summary>
-        [Test]
-        public void NullBoundary_TouchesNobody()
+        private void NullBoundary_TouchesNobody()
         {
             Systems_PlayerRegistry registry = FillRegistry(out StubAgent[] agents);
 
@@ -217,6 +213,15 @@ namespace PoFootball.Tests
             // The registry is untouched by the null boundary but still had to be
             // resolvable — a game binds it for real.
             Assert.That(registry.IsComplete, Is.True);
+        }
+
+        [Test]
+        public void Systems_EpisodeBoundary_AllScenarios()
+        {
+            TrainingBoundary_RewardsAndEndsEveryPlayerExactlyOnce();
+            TrainingBoundary_PaysEveryRewardBeforeClosingAnyEpisode();
+            TrainingBoundary_SkipsPlayersThatDoNotTrain();
+            NullBoundary_TouchesNobody();
         }
     }
 }

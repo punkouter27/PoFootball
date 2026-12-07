@@ -15,8 +15,7 @@ namespace PoFootball.Tests
     {
         // --- Playbook ------------------------------------------------------------
 
-        [Test]
-        public void ThePlayDesignSlots_AreTheFormationBooksSlots()
+        private void ThePlayDesignSlots_AreTheFormationBooksSlots()
         {
             Assert.That(Systems_PlayDesign.TIGHT_END_SLOT, Is.EqualTo(Systems_FormationBook.TIGHT_END_SLOT_INDEX));
             Assert.That(Systems_PlayDesign.LEFT_RECEIVER_SLOT, Is.EqualTo(Systems_FormationBook.WIDE_RECEIVER_LEFT_SLOT_INDEX));
@@ -25,8 +24,7 @@ namespace PoFootball.Tests
             Assert.That(Systems_PlayDesign.HALFBACK_SLOT, Is.EqualTo(Systems_FormationBook.HALFBACK_SLOT_INDEX));
         }
 
-        [Test]
-        public void ThePlaybook_HoldsMoreThanAHandOfDistinctlyNamedPlays()
+        private void ThePlaybook_HoldsMoreThanAHandOfDistinctlyNamedPlays()
         {
             Assert.That(Systems_Playbook.Plays.Length, Is.GreaterThan(Systems_Playbook.HAND_SIZE));
 
@@ -39,8 +37,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void EveryRun_NamesTheBackItIsFor_AndEveryPass_HasReadsAtTwoDepths()
+        private void EveryRun_NamesTheBackItIsFor_AndEveryPass_HasReadsAtTwoDepths()
         {
             foreach (Systems_PlayDesign play in Systems_Playbook.Plays)
             {
@@ -91,8 +88,7 @@ namespace PoFootball.Tests
 
         private const float LINE = 0f;
 
-        [Test]
-        public void ASlant_GoesUpThenInside()
+        private void ASlant_GoesUpThenInside()
         {
             Vector2 start = new Vector2(12f, LINE);
             bool leg = false;
@@ -110,8 +106,7 @@ namespace PoFootball.Tests
             Assert.That(broken.y, Is.GreaterThan(pastStem.y), "and still upfield");
         }
 
-        [Test]
-        public void AnOut_BreaksToTheSidelineHeLinedUpNearer()
+        private void AnOut_BreaksToTheSidelineHeLinedUpNearer()
         {
             Vector2 start = new Vector2(-12f, LINE);
             Vector2 atDepth = new Vector2(-12f, LINE + (7f * Systems_FieldModel.YARD));
@@ -124,8 +119,7 @@ namespace PoFootball.Tests
             Assert.That(target.y, Is.EqualTo(atDepth.y).Within(0.01f), "flat, not upfield");
         }
 
-        [Test]
-        public void ACompletedLeg_StaysCompleted_EvenBackShortOfTheStem()
+        private void ACompletedLeg_StaysCompleted_EvenBackShortOfTheStem()
         {
             Vector2 start = new Vector2(12f, LINE);
             bool leg = true;
@@ -137,8 +131,7 @@ namespace PoFootball.Tests
             Assert.That(target.x, Is.LessThan(start.x), "no turning back to the stem once broken");
         }
 
-        [Test]
-        public void ACurl_SettlesOnItsSpot()
+        private void ACurl_SettlesOnItsSpot()
         {
             Vector2 start = new Vector2(12f, LINE);
             Vector2 deep = new Vector2(12f, LINE + (10.5f * Systems_FieldModel.YARD));
@@ -151,8 +144,7 @@ namespace PoFootball.Tests
             Assert.That(target.y, Is.LessThan(deep.y), "and comes back toward the quarterback");
         }
 
-        [Test]
-        public void NoRoute_LeavesTheField()
+        private void NoRoute_LeavesTheField()
         {
             foreach (Systems_Route route in System.Enum.GetValues(typeof(Systems_Route)))
             {
@@ -171,8 +163,7 @@ namespace PoFootball.Tests
 
         // --- Human control model ----------------------------------------------------
 
-        [Test]
-        public void ATappedSpot_IsASprint_ThenAStopOnIt()
+        private void ATappedSpot_IsASprint_ThenAStopOnIt()
         {
             Systems_HumanControlModel control = new Systems_HumanControlModel(true);
             Assert.That(control.CommandToward(Vector2.zero, Vector2.zero, 8), Is.EqualTo(Vector2.zero),
@@ -199,8 +190,7 @@ namespace PoFootball.Tests
             Assert.That(control.CommandToward(there, Vector2.zero, 8), Is.EqualTo(Vector2.zero), "and stays stopped");
         }
 
-        [Test]
-        public void ANewCarrier_KeepsHisRun_NotTheQuarterbacksSpot()
+        private void ANewCarrier_KeepsHisRun_NotTheQuarterbacksSpot()
         {
             Systems_HumanControlModel control = new Systems_HumanControlModel(true);
             control.SetMoveTarget(new Vector2(0f, -3f), 8);
@@ -219,8 +209,7 @@ namespace PoFootball.Tests
                 "nothing outlives the down");
         }
 
-        [Test]
-        public void ASpotTappedWhileThePassIsInTheAir_IsForTheCatcher()
+        private void ASpotTappedWhileThePassIsInTheAir_IsForTheCatcher()
         {
             Systems_HumanControlModel control = new Systems_HumanControlModel(true);
             control.CommandToward(Vector2.zero, Vector2.zero, 8);
@@ -231,8 +220,7 @@ namespace PoFootball.Tests
             Assert.That(command.y, Is.GreaterThan(0.99f), "the man who catches it runs where the human tapped");
         }
 
-        [Test]
-        public void TwoTapsOnOneSpotInTheWindow_AreOneDoubleTap_NotTwoSingles()
+        private void TwoTapsOnOneSpotInTheWindow_AreOneDoubleTap_NotTwoSingles()
         {
             Systems_HumanControlModel control = new Systems_HumanControlModel(true);
             Vector2 spot = new Vector2(5f, 30f);
@@ -262,8 +250,7 @@ namespace PoFootball.Tests
             Assert.That(control.TakeDoubleTap(), Is.False, "a tap spent on the hike pairs with nothing");
         }
 
-        [Test]
-        public void ASpotPass_IsQueuedOnce_AndForgottenAtTheNextDown()
+        private void ASpotPass_IsQueuedOnce_AndForgottenAtTheNextDown()
         {
             Systems_HumanControlModel control = new Systems_HumanControlModel(true);
             control.QueuePass(new Vector2(3f, 25f));
@@ -277,8 +264,7 @@ namespace PoFootball.Tests
             Assert.That(control.TakeIntendedSpot(out _), Is.False, "a spot never outlives its down");
         }
 
-        [Test]
-        public void ThePlayCeiling_IsTheTrainersUnlessRaised_AndResetsEveryEpisode()
+        private void ThePlayCeiling_IsTheTrainersUnlessRaised_AndResetsEveryEpisode()
         {
             Systems_PlayModel play = new Systems_PlayModel();
             play.BeginEpisode(0f, 0f, 1, 10f);
@@ -292,8 +278,7 @@ namespace PoFootball.Tests
                 "a raised ceiling never outlives the human's down");
         }
 
-        [Test]
-        public void TheHuman_SteersOnlyHisOwnBallCarrier_OnHisOwnDown()
+        private void TheHuman_SteersOnlyHisOwnBallCarrier_OnHisOwnDown()
         {
             Systems_HumanControlModel control = new Systems_HumanControlModel(true);
 
@@ -310,8 +295,7 @@ namespace PoFootball.Tests
                 "a disabled model never steers anybody");
         }
 
-        [Test]
-        public void ClicksPicksAndActions_AreTakenOnce()
+        private void ClicksPicksAndActions_AreTakenOnce()
         {
             Systems_HumanControlModel control = new Systems_HumanControlModel(true);
 
@@ -329,8 +313,7 @@ namespace PoFootball.Tests
 
         // --- Game length --------------------------------------------------------------
 
-        [Test]
-        public void TheQbChallenge_IsOneThreeMinutePeriodWithNoOvertime()
+        private void TheQbChallenge_IsOneThreeMinutePeriodWithNoOvertime()
         {
             Systems_GameModel game = new Systems_GameModel(Systems_GameLength.QbChallenge);
             game.KickOff(Systems_TeamId.Home, 0f);
@@ -341,8 +324,7 @@ namespace PoFootball.Tests
             Assert.That(game.Length.HalftimeAfter, Is.Zero);
         }
 
-        [Test]
-        public void TheStandardGame_IsUnchanged()
+        private void TheStandardGame_IsUnchanged()
         {
             Systems_GameModel game = new Systems_GameModel();
 
@@ -366,6 +348,34 @@ namespace PoFootball.Tests
                 default:
                     return false;
             }
+        }
+
+        [Test]
+        public void Systems_QbChallenge_Group1()
+        {
+            ThePlayDesignSlots_AreTheFormationBooksSlots();
+            ThePlaybook_HoldsMoreThanAHandOfDistinctlyNamedPlays();
+            EveryRun_NamesTheBackItIsFor_AndEveryPass_HasReadsAtTwoDepths();
+            ASlant_GoesUpThenInside();
+            AnOut_BreaksToTheSidelineHeLinedUpNearer();
+            ACompletedLeg_StaysCompleted_EvenBackShortOfTheStem();
+            ACurl_SettlesOnItsSpot();
+            NoRoute_LeavesTheField();
+            ATappedSpot_IsASprint_ThenAStopOnIt();
+        }
+
+        [Test]
+        public void Systems_QbChallenge_Group2()
+        {
+            ANewCarrier_KeepsHisRun_NotTheQuarterbacksSpot();
+            ASpotTappedWhileThePassIsInTheAir_IsForTheCatcher();
+            TwoTapsOnOneSpotInTheWindow_AreOneDoubleTap_NotTwoSingles();
+            ASpotPass_IsQueuedOnce_AndForgottenAtTheNextDown();
+            ThePlayCeiling_IsTheTrainersUnlessRaised_AndResetsEveryEpisode();
+            TheHuman_SteersOnlyHisOwnBallCarrier_OnHisOwnDown();
+            ClicksPicksAndActions_AreTakenOnce();
+            TheQbChallenge_IsOneThreeMinutePeriodWithNoOvertime();
+            TheStandardGame_IsUnchanged();
         }
     }
 }

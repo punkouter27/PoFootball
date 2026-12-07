@@ -20,8 +20,7 @@ namespace PoFootball.Tests
 
         // Commands are (forward, leftward), in the decision's frame.
 
-        [Test]
-        public void ASprintFromStanding_IsFullDriveStraightAhead()
+        private void ASprintFromStanding_IsFullDriveStraightAhead()
         {
             Resolve(new Vector2(1f, 0f), North, North, Vector2.zero, out float drive, out float steer);
 
@@ -29,8 +28,7 @@ namespace PoFootball.Tests
             Assert.That(steer, Is.EqualTo(0f));
         }
 
-        [Test]
-        public void AtTopSpeed_ASprintHoldsFullDrive()
+        private void AtTopSpeed_ASprintHoldsFullDrive()
         {
             Resolve(new Vector2(1f, 0f), North, North, North * TOP_SPEED, out float drive, out _);
 
@@ -38,8 +36,7 @@ namespace PoFootball.Tests
                 "full drive is what holds top speed against damping: anything less decelerates");
         }
 
-        [Test]
-        public void Standing_BrakesARunningBody()
+        private void Standing_BrakesARunningBody()
         {
             Resolve(Vector2.zero, North, North, North * 5f, out float drive, out float steer);
 
@@ -47,8 +44,7 @@ namespace PoFootball.Tests
             Assert.That(steer, Is.EqualTo(0f), "and hold the facing");
         }
 
-        [Test]
-        public void HalfSpeed_IsTrackedNotThrottled()
+        private void HalfSpeed_IsTrackedNotThrottled()
         {
             Resolve(new Vector2(0.5f, 0f), North, North, North * TOP_SPEED, out float fast, out _);
             Resolve(new Vector2(0.5f, 0f), North, North, North * (TOP_SPEED * 0.5f), out float held, out _);
@@ -57,8 +53,7 @@ namespace PoFootball.Tests
             Assert.That(held, Is.EqualTo(0.5f).Within(1e-4f), "at it: exactly the share that holds it");
         }
 
-        [Test]
-        public void ARightAngleTurn_IsFullLockWithoutDriving()
+        private void ARightAngleTurn_IsFullLockWithoutDriving()
         {
             Resolve(new Vector2(0f, -1f), North, North, Vector2.zero, out float drive, out float steer);
 
@@ -66,8 +61,7 @@ namespace PoFootball.Tests
             Assert.That(drive, Is.EqualTo(0f).Within(1e-4f), "nothing to drive along until lined up");
         }
 
-        [Test]
-        public void SlowlyBehind_IsABackpedalFacingForward()
+        private void SlowlyBehind_IsABackpedalFacingForward()
         {
             float slow = Systems_SimConstants.BACKPEDAL_SPEED_FRACTION * 0.9f;
 
@@ -77,16 +71,14 @@ namespace PoFootball.Tests
             Assert.That(drive, Is.LessThan(0f), "and drives backwards");
         }
 
-        [Test]
-        public void FastBehind_TurnsAndRuns()
+        private void FastBehind_TurnsAndRuns()
         {
             Resolve(new Vector2(-1f, 0f), North, North, Vector2.zero, out _, out float steer);
 
             Assert.That(Mathf.Abs(steer), Is.EqualTo(1f), "full speed backwards is a turn, not a backpedal");
         }
 
-        [Test]
-        public void TheBackpedal_IsCappedAtItsShareOfTopSpeed()
+        private void TheBackpedal_IsCappedAtItsShareOfTopSpeed()
         {
             float cap = Systems_SimConstants.BACKPEDAL_SPEED_FRACTION;
             Vector2 backpedalling = -North * (TOP_SPEED * cap);
@@ -101,8 +93,7 @@ namespace PoFootball.Tests
         /// a body that has since turned to face north keeps going east, which is
         /// what it was asked for, rather than turning a further right angle.
         /// </summary>
-        [Test]
-        public void SlotOne_IsLeftward_TheWayPositiveSteerTurned()
+        private void SlotOne_IsLeftward_TheWayPositiveSteerTurned()
         {
             Resolve(new Vector2(0f, 1f), North, North, Vector2.zero, out _, out float steer);
 
@@ -110,8 +101,7 @@ namespace PoFootball.Tests
                 "a revision 16 brain's positive steer turned left: so must its slot 1 now");
         }
 
-        [Test]
-        public void TheCommand_IsHeldInTheDecisionsFrame()
+        private void TheCommand_IsHeldInTheDecisionsFrame()
         {
             Resolve(new Vector2(1f, 0f), East, North, Vector2.zero, out _, out float steer);
 
@@ -124,6 +114,21 @@ namespace PoFootball.Tests
         {
             Agent_VelocityController.Resolve(
                 command, frameUp, facing, velocity, TOP_SPEED, out drive, out steer);
+        }
+
+        [Test]
+        public void Agent_VelocityController_AllScenarios()
+        {
+            ASprintFromStanding_IsFullDriveStraightAhead();
+            AtTopSpeed_ASprintHoldsFullDrive();
+            Standing_BrakesARunningBody();
+            HalfSpeed_IsTrackedNotThrottled();
+            ARightAngleTurn_IsFullLockWithoutDriving();
+            SlowlyBehind_IsABackpedalFacingForward();
+            FastBehind_TurnsAndRuns();
+            TheBackpedal_IsCappedAtItsShareOfTopSpeed();
+            SlotOne_IsLeftward_TheWayPositiveSteerTurned();
+            TheCommand_IsHeldInTheDecisionsFrame();
         }
     }
 }

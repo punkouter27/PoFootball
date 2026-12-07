@@ -23,8 +23,7 @@ namespace PoFootball.Tests
     /// </summary>
     public sealed class Systems_SpotProviderTests
     {
-        [Test]
-        public void RandomProvider_ReproducesTheOriginalInlineDraw()
+        private void RandomProvider_ReproducesTheOriginalInlineDraw()
         {
             const uint seed = 20260810u;
             Systems_EpisodeSeed.Set(seed);
@@ -75,8 +74,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void RandomProvider_StaysInsideTheAuthoredRange()
+        private void RandomProvider_StaysInsideTheAuthoredRange()
         {
             Systems_EpisodeSeed.Set(7u);
             Systems_RandomSpotProvider provider = new Systems_RandomSpotProvider();
@@ -128,8 +126,7 @@ namespace PoFootball.Tests
         /// The full lesson is the pre-curriculum distribution exactly. An installed
         /// source that says LESSON_FULL must change nothing, value for value.
         /// </summary>
-        [Test]
-        public void TheFullLesson_ReproducesTheUnstagedDraw()
+        private void TheFullLesson_ReproducesTheUnstagedDraw()
         {
             Systems_EpisodeSeed.Set(20260810u);
             Systems_RandomSpotProvider staged = new Systems_RandomSpotProvider();
@@ -149,8 +146,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void TheRedZoneLesson_SnapsInsideTheTwentyOnEarlyDowns()
+        private void TheRedZoneLesson_SnapsInsideTheTwentyOnEarlyDowns()
         {
             Systems_EpisodeSeed.Set(7u);
             Systems_RandomSpotProvider provider = new Systems_RandomSpotProvider();
@@ -168,8 +164,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void TheOpenFieldLesson_UsesTheWholeFieldButNoFourthDown()
+        private void TheOpenFieldLesson_UsesTheWholeFieldButNoFourthDown()
         {
             Systems_EpisodeSeed.Set(7u);
             Systems_RandomSpotProvider provider = new Systems_RandomSpotProvider();
@@ -190,8 +185,7 @@ namespace PoFootball.Tests
                 "500 open-field snaps never reached the offense's own half");
         }
 
-        [Test]
-        public void TheRunFitLesson_SnapsOnlyScrimmageDownsTheOffenseMustRun()
+        private void TheRunFitLesson_SnapsOnlyScrimmageDownsTheOffenseMustRun()
         {
             Systems_EpisodeSeed.Set(7u);
             Systems_RandomSpotProvider provider = new Systems_RandomSpotProvider();
@@ -207,8 +201,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void NoOtherLesson_IsARunFitDrill()
+        private void NoOtherLesson_IsARunFitDrill()
         {
             int[] lessons =
             {
@@ -230,8 +223,7 @@ namespace PoFootball.Tests
             }
         }
 
-        [Test]
-        public void EpisodeSeed_RejectsZeroBecauseTheGeneratorDoes()
+        private void EpisodeSeed_RejectsZeroBecauseTheGeneratorDoes()
         {
             Systems_EpisodeSeed.Set(0u);
 
@@ -243,8 +235,7 @@ namespace PoFootball.Tests
         /// an environment that stopped producing episodes would hang the trainer
         /// rather than fail it, which is the worst way for this to break.
         /// </summary>
-        [Test]
-        public void RandomProvider_NeverRunsOutOfPlays()
+        private void RandomProvider_NeverRunsOutOfPlays()
         {
             Systems_EpisodeSeed.Set(7u);
             Systems_RandomSpotProvider provider = new Systems_RandomSpotProvider();
@@ -254,6 +245,20 @@ namespace PoFootball.Tests
                 Assert.That(provider.HasNextPlay, Is.True);
                 provider.NextSituation();
             }
+        }
+
+        [Test]
+        public void Systems_SpotProvider_AllScenarios()
+        {
+            RandomProvider_ReproducesTheOriginalInlineDraw();
+            RandomProvider_StaysInsideTheAuthoredRange();
+            TheFullLesson_ReproducesTheUnstagedDraw();
+            TheRedZoneLesson_SnapsInsideTheTwentyOnEarlyDowns();
+            TheOpenFieldLesson_UsesTheWholeFieldButNoFourthDown();
+            TheRunFitLesson_SnapsOnlyScrimmageDownsTheOffenseMustRun();
+            NoOtherLesson_IsARunFitDrill();
+            EpisodeSeed_RejectsZeroBecauseTheGeneratorDoes();
+            RandomProvider_NeverRunsOutOfPlays();
         }
     }
 }

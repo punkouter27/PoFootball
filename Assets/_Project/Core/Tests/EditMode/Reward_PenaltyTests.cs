@@ -12,15 +12,13 @@ namespace PoFootball.Tests
     {
         private static readonly Reward_Penalty.Weights Unit = new Reward_Penalty.Weights(1f, 1f, 1f, 1f);
 
-        [Test]
-        public void AStillBody_PaysNothing()
+        private void AStillBody_PaysNothing()
         {
             Reward_Penalty.Terms terms = Reward_Penalty.PerTick(in Unit, 0f, 0f, 0f, 0f, 0f);
             Assert.That(terms.Total, Is.EqualTo(0f));
         }
 
-        [Test]
-        public void EachTerm_IsChargedByItsOwnInput_AndOnlyThatOne()
+        private void EachTerm_IsChargedByItsOwnInput_AndOnlyThatOne()
         {
             Reward_Penalty.Terms effort = Reward_Penalty.PerTick(in Unit, 1f, 0.5f, 0f, 0f, 0f);
             Assert.That(effort.Effort, Is.EqualTo(-1.25f).Within(1e-6f));
@@ -39,8 +37,7 @@ namespace PoFootball.Tests
             Assert.That(slide.Total, Is.EqualTo(slide.Slide));
         }
 
-        [Test]
-        public void AZeroWeight_SwitchesItsTermOff()
+        private void AZeroWeight_SwitchesItsTermOff()
         {
             var weights = new Reward_Penalty.Weights(0f, 1f, 1f, 1f);
             Reward_Penalty.Terms terms = Reward_Penalty.PerTick(in weights, 1f, 1f, 0f, 0f, 0f);
@@ -51,8 +48,7 @@ namespace PoFootball.Tests
         /// A whole 10 s play at every input's maximum must cost less than a
         /// touchdown pays, or standing still becomes the best policy.
         /// </summary>
-        [Test]
-        public void TheDefaultWeights_NeverOutweighATouchdown()
+        private void TheDefaultWeights_NeverOutweighATouchdown()
         {
             Reward_Penalty.Weights weights = Reward_Penalty.Weights.Defaults;
             Reward_Penalty.Terms worst = Reward_Penalty.PerTick(in weights, 1f, 1f, 1f, 2f, 1f);
@@ -60,8 +56,7 @@ namespace PoFootball.Tests
             Assert.That(play, Is.GreaterThan(-Models.Systems_SimConstants.TOUCHDOWN_REWARD));
         }
 
-        [Test]
-        public void TheWeightsAsset_IsInResources_WithEveryTermOn()
+        private void TheWeightsAsset_IsInResources_WithEveryTermOn()
         {
             Reward_PenaltyWeights asset = Resources.Load<Reward_PenaltyWeights>(Reward_PenaltyWeights.RESOURCE_PATH);
             Assert.That(asset, Is.Not.Null, "no PoFootballRewardPenalties asset in Resources");
@@ -71,14 +66,24 @@ namespace PoFootball.Tests
             Assert.That(asset.Slide, Is.GreaterThan(0f));
         }
 
-        [Test]
-        public void TheShowcaseAsset_StartsTheDemoAfterThirtySeconds()
+        private void TheShowcaseAsset_StartsTheDemoAfterThirtySeconds()
         {
             Views.Systems_ShowcaseSettings asset =
                 Resources.Load<Views.Systems_ShowcaseSettings>(Views.Systems_ShowcaseSettings.RESOURCE_PATH);
             Assert.That(asset, Is.Not.Null, "no PoFootballShowcase asset in Resources");
             Assert.That(asset.IdleSeconds, Is.EqualTo(30f));
             Assert.That(asset.BenchmarkSeconds, Is.GreaterThan(0f));
+        }
+
+        [Test]
+        public void Reward_Penalty_AllScenarios()
+        {
+            AStillBody_PaysNothing();
+            EachTerm_IsChargedByItsOwnInput_AndOnlyThatOne();
+            AZeroWeight_SwitchesItsTermOff();
+            TheDefaultWeights_NeverOutweighATouchdown();
+            TheWeightsAsset_IsInResources_WithEveryTermOn();
+            TheShowcaseAsset_StartsTheDemoAfterThirtySeconds();
         }
     }
 }

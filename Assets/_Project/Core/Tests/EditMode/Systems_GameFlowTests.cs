@@ -70,8 +70,7 @@ namespace PoFootball.Tests
         /// <summary>Tolerance in metres. A tenth of a yard is well inside a spot.</summary>
         private const float TOLERANCE = 0.05f;
 
-        [SetUp]
-        public void SetUp()
+        private void SetUp()
         {
             _game = new Systems_GameModel();
             _play = new Systems_PlayModel();
@@ -84,8 +83,7 @@ namespace PoFootball.Tests
             _flow.Start();
         }
 
-        [TearDown]
-        public void TearDown()
+        private void TearDown()
         {
             _flow.Dispose();
         }
@@ -231,8 +229,7 @@ namespace PoFootball.Tests
         // The opening kickoff
         // =====================================================================
 
-        [Test]
-        public void TheGameOpensWithAKickoffByAway()
+        private void TheGameOpensWithAKickoffByAway()
         {
             Assert.That(_game.Phase, Is.EqualTo(Systems_GamePhase.Playing));
             Assert.That(_game.NextPlayKind, Is.EqualTo(Systems_PlayKind.Kickoff));
@@ -242,8 +239,7 @@ namespace PoFootball.Tests
                 Is.EqualTo(Systems_GameRules.KICKOFF_YARD_LINE).Within(0.1f));
         }
 
-        [Test]
-        public void KickOffTouchback_StartsHomeFirstAndTenAtTheTouchbackSpot()
+        private void KickOffTouchback_StartsHomeFirstAndTenAtTheTouchbackSpot()
         {
             ReceiveOpeningKickoff();
 
@@ -257,8 +253,7 @@ namespace PoFootball.Tests
             Assert.That(_game.NextPlayKind, Is.EqualTo(Systems_PlayKind.Scrimmage));
         }
 
-        [Test]
-        public void AReturnedKickoff_StartsTheReceiversWhereTheReturnEnded()
+        private void AReturnedKickoff_StartsTheReceiversWhereTheReturnEnded()
         {
             // Returned to the kicking team's own 72 — the receivers' own 28.
             KickoffReturnedTo(OwnYard(72f));
@@ -268,8 +263,7 @@ namespace PoFootball.Tests
             Assert.That(YardLineOf(_game.LineOfScrimmageY), Is.EqualTo(28f).Within(0.1f));
         }
 
-        [Test]
-        public void AnOnsideKickTheKickingTeamFallsOn_KeepsItThere()
+        private void AnOnsideKickTheKickingTeamFallsOn_KeepsItThere()
         {
             Snap();
             Whistle(OwnYard(46f), Systems_PlayOutcome.KickRecovered, Systems_TeamSide.Offense, Systems_PlayCall.None);
@@ -284,8 +278,7 @@ namespace PoFootball.Tests
         // The chains
         // =====================================================================
 
-        [Test]
-        public void Gain_PastTheChains_IsAFirstDown()
+        private void Gain_PastTheChains_IsAFirstDown()
         {
             ReceiveOpeningKickoff();
 
@@ -299,8 +292,7 @@ namespace PoFootball.Tests
                 Is.EqualTo(StartYardLine + 11f).Within(0.1f));
         }
 
-        [Test]
-        public void Gain_ShortOfTheChains_AdvancesTheDownAndShortensTheDistance()
+        private void Gain_ShortOfTheChains_AdvancesTheDownAndShortensTheDistance()
         {
             ReceiveOpeningKickoff();
 
@@ -311,8 +303,7 @@ namespace PoFootball.Tests
             Assert.That(_game.YardsToGo, Is.EqualTo(7f).Within(0.1f));
         }
 
-        [Test]
-        public void Loss_IncreasesTheDistanceToGo()
+        private void Loss_IncreasesTheDistanceToGo()
         {
             ReceiveOpeningKickoff();
 
@@ -322,8 +313,7 @@ namespace PoFootball.Tests
             Assert.That(_game.YardsToGo, Is.EqualTo(14f).Within(0.1f));
         }
 
-        [Test]
-        public void ASack_IsReportedAsOneAndCostsTheDown()
+        private void ASack_IsReportedAsOneAndCostsTheDown()
         {
             ReceiveOpeningKickoff();
 
@@ -334,8 +324,7 @@ namespace PoFootball.Tests
             Assert.That(_game.YardsToGo, Is.EqualTo(16f).Within(0.1f));
         }
 
-        [Test]
-        public void Incompletion_LeavesTheBallWhereItWas()
+        private void Incompletion_LeavesTheBallWhereItWas()
         {
             ReceiveOpeningKickoff();
             float before = _game.LineOfScrimmageY;
@@ -347,8 +336,7 @@ namespace PoFootball.Tests
             Assert.That(_game.YardsToGo, Is.EqualTo(10f).Within(0.1f));
         }
 
-        [Test]
-        public void FourthDownShort_TurnsTheBallOverAndMirrorsTheSpot()
+        private void FourthDownShort_TurnsTheBallOverAndMirrorsTheSpot()
         {
             ReceiveOpeningKickoff();
 
@@ -367,8 +355,7 @@ namespace PoFootball.Tests
             Assert.That(YardLineOf(_game.LineOfScrimmageY), Is.EqualTo(61f).Within(0.1f));
         }
 
-        [Test]
-        public void Interception_FlipsPossessionAndMirrorsTheSpotTheReturnEndedAt()
+        private void Interception_FlipsPossessionAndMirrorsTheSpotTheReturnEndedAt()
         {
             ReceiveOpeningKickoff();
 
@@ -380,8 +367,7 @@ namespace PoFootball.Tests
             Assert.That(YardLineOf(_game.LineOfScrimmageY), Is.EqualTo(60f).Within(0.1f));
         }
 
-        [Test]
-        public void Mirroring_IsItsOwnInverse()
+        private void Mirroring_IsItsOwnInverse()
         {
             ReceiveOpeningKickoff();
 
@@ -394,8 +380,7 @@ namespace PoFootball.Tests
             Assert.That(YardLineOf(_game.LineOfScrimmageY), Is.EqualTo(60f).Within(0.1f));
         }
 
-        [Test]
-        public void LineOfScrimmage_IsNeverInsideAnEndZone()
+        private void LineOfScrimmage_IsNeverInsideAnEndZone()
         {
             ReceiveOpeningKickoff();
 
@@ -410,8 +395,7 @@ namespace PoFootball.Tests
             Assert.That(yardLine, Is.LessThanOrEqualTo(99.01f));
         }
 
-        [Test]
-        public void GoalToGo_ReportsWhenTheGoalLineIsNearerThanTheChains()
+        private void GoalToGo_ReportsWhenTheGoalLineIsNearerThanTheChains()
         {
             ReceiveOpeningKickoff();
 
@@ -425,8 +409,7 @@ namespace PoFootball.Tests
         // Scoring and the try
         // =====================================================================
 
-        [Test]
-        public void Touchdown_ScoresSixAndLinesUpTheTry()
+        private void Touchdown_ScoresSixAndLinesUpTheTry()
         {
             ReceiveOpeningKickoff();
 
@@ -442,8 +425,7 @@ namespace PoFootball.Tests
                 Is.EqualTo(Systems_GameRules.EXTRA_POINT_YARD_LINE).Within(0.1f));
         }
 
-        [Test]
-        public void AMadeExtraPoint_IsTheSeventhPointAndThenHomeKicksOff()
+        private void AMadeExtraPoint_IsTheSeventhPointAndThenHomeKicksOff()
         {
             ReceiveOpeningKickoff();
             EndPlayAt(Systems_FieldModel.ATTACKING_GOAL_LINE_Y, Systems_PlayOutcome.Touchdown);
@@ -461,8 +443,7 @@ namespace PoFootball.Tests
             Assert.That(YardLineOf(_game.LineOfScrimmageY), Is.EqualTo(StartYardLine).Within(0.1f));
         }
 
-        [Test]
-        public void AMissedExtraPoint_LeavesTheTouchdownAtSix()
+        private void AMissedExtraPoint_LeavesTheTouchdownAtSix()
         {
             ReceiveOpeningKickoff();
             EndPlayAt(Systems_FieldModel.ATTACKING_GOAL_LINE_Y, Systems_PlayOutcome.Touchdown);
@@ -473,8 +454,7 @@ namespace PoFootball.Tests
             Assert.That(_game.HomeScore, Is.EqualTo(6));
         }
 
-        [Test]
-        public void ATryTheDefenseReturnsAllTheWay_IsTwoPointsToIt()
+        private void ATryTheDefenseReturnsAllTheWay_IsTwoPointsToIt()
         {
             ReceiveOpeningKickoff();
             EndPlayAt(Systems_FieldModel.ATTACKING_GOAL_LINE_Y, Systems_PlayOutcome.Touchdown);
@@ -492,8 +472,7 @@ namespace PoFootball.Tests
             Assert.That(_game.Possession, Is.EqualTo(Systems_TeamId.Home), "the touchdown team still kicks");
         }
 
-        [Test]
-        public void APickSix_IsTheDefensesTouchdownAndItsTry()
+        private void APickSix_IsTheDefensesTouchdownAndItsTry()
         {
             ReceiveOpeningKickoff();
 
@@ -510,8 +489,7 @@ namespace PoFootball.Tests
             Assert.That(_game.NextPlayKind.IsTry(), Is.True);
         }
 
-        [Test]
-        public void CarrierDownInItsOwnEndZone_IsASafetyAndAFreeKickFromTheTwenty()
+        private void CarrierDownInItsOwnEndZone_IsASafetyAndAFreeKickFromTheTwenty()
         {
             ReceiveOpeningKickoff();
 
@@ -530,8 +508,7 @@ namespace PoFootball.Tests
                 Is.EqualTo(Systems_GameRules.SAFETY_FREE_KICK_YARD_LINE).Within(0.1f));
         }
 
-        [Test]
-        public void AnInterceptionDownedInTheEndZone_IsATouchbackAtTheTwenty()
+        private void AnInterceptionDownedInTheEndZone_IsATouchbackAtTheTwenty()
         {
             ReceiveOpeningKickoff();
 
@@ -552,8 +529,7 @@ namespace PoFootball.Tests
         // The clock
         // =====================================================================
 
-        [Test]
-        public void Clock_RunsDownWhileTheBallIsLive()
+        private void Clock_RunsDownWhileTheBallIsLive()
         {
             ReceiveOpeningKickoff();
             Snap();
@@ -571,8 +547,7 @@ namespace PoFootball.Tests
                 "fifty ticks at 0.02 s is one second of game clock");
         }
 
-        [Test]
-        public void Clock_DoesNotRunWhileTheBallIsDead()
+        private void Clock_DoesNotRunWhileTheBallIsDead()
         {
             _play.BeginEpisode(_game.LineOfScrimmageY, _game.LineOfScrimmageY, 1, Systems_GameRules.YARDS_TO_GAIN);
 
@@ -586,8 +561,7 @@ namespace PoFootball.Tests
             Assert.That(_game.SecondsRemaining, Is.EqualTo(before).Within(0.001f));
         }
 
-        [Test]
-        public void TheTryIsUntimed()
+        private void TheTryIsUntimed()
         {
             ReceiveOpeningKickoff();
             EndPlayAt(Systems_FieldModel.ATTACKING_GOAL_LINE_Y, Systems_PlayOutcome.Touchdown);
@@ -603,8 +577,7 @@ namespace PoFootball.Tests
             Assert.That(_game.SecondsRemaining, Is.EqualTo(before).Within(0.001f));
         }
 
-        [Test]
-        public void Incompletion_StopsTheClockSoNoHuddleIsCharged()
+        private void Incompletion_StopsTheClockSoNoHuddleIsCharged()
         {
             ReceiveOpeningKickoff();
             float before = _game.SecondsRemaining;
@@ -615,8 +588,7 @@ namespace PoFootball.Tests
             Assert.That(_game.IsClockRunning, Is.False);
         }
 
-        [Test]
-        public void Tackle_ChargesTheHuddleToTheClock()
+        private void Tackle_ChargesTheHuddleToTheClock()
         {
             ReceiveOpeningKickoff();
             float before = _game.SecondsRemaining;
@@ -633,8 +605,7 @@ namespace PoFootball.Tests
         /// a half it does not: the clock restarts when the ball is spotted, which
         /// here means the huddle is charged like any other play.
         /// </summary>
-        [Test]
-        public void OutOfBoundsEarlyInAHalf_DoesNotStopTheClock()
+        private void OutOfBoundsEarlyInAHalf_DoesNotStopTheClock()
         {
             ReceiveOpeningKickoff();
             float before = _game.SecondsRemaining;
@@ -647,8 +618,7 @@ namespace PoFootball.Tests
                 Is.EqualTo(before - Systems_GameRules.HUDDLE_SECONDS).Within(0.01f));
         }
 
-        [Test]
-        public void OutOfBoundsLateInTheFourth_StopsTheClock()
+        private void OutOfBoundsLateInTheFourth_StopsTheClock()
         {
             ReceiveOpeningKickoff();
             AdvanceToQuarter(Systems_GameRules.QUARTER_COUNT);
@@ -661,8 +631,7 @@ namespace PoFootball.Tests
             Assert.That(_game.SecondsRemaining, Is.EqualTo(before).Within(0.001f));
         }
 
-        [Test]
-        public void TheTwoMinuteWarning_StopsTheClockOnceInTheFourth()
+        private void TheTwoMinuteWarning_StopsTheClockOnceInTheFourth()
         {
             ReceiveOpeningKickoff();
             AdvanceToQuarter(Systems_GameRules.QUARTER_COUNT);
@@ -679,8 +648,7 @@ namespace PoFootball.Tests
             Assert.That(_resolved.Last.TwoMinuteWarning, Is.False, "once a half");
         }
 
-        [Test]
-        public void QuarterExpiring_AdvancesTheQuarterRatherThanEndingTheGame()
+        private void QuarterExpiring_AdvancesTheQuarterRatherThanEndingTheGame()
         {
             ReceiveOpeningKickoff();
             BurnQuarterToZero();
@@ -693,8 +661,7 @@ namespace PoFootball.Tests
             Assert.That(_gameOver.Count, Is.Zero);
         }
 
-        [Test]
-        public void Halftime_HasHomeKickToAway()
+        private void Halftime_HasHomeKickToAway()
         {
             ReceiveOpeningKickoff();
             AdvanceToQuarter(2);
@@ -712,8 +679,7 @@ namespace PoFootball.Tests
             Assert.That(YardLineOf(_game.LineOfScrimmageY), Is.EqualTo(StartYardLine).Within(0.1f));
         }
 
-        [Test]
-        public void FourthQuarterExpiring_EndsTheGameOnce()
+        private void FourthQuarterExpiring_EndsTheGameOnce()
         {
             PlayToFinalWhistle();
 
@@ -733,8 +699,7 @@ namespace PoFootball.Tests
         /// A touchdown as the clock dies still gets its try, which is untimed: the
         /// period ends after the try rather than swallowing it.
         /// </summary>
-        [Test]
-        public void ATouchdownAsTheClockDies_StillGetsItsTry()
+        private void ATouchdownAsTheClockDies_StillGetsItsTry()
         {
             ReceiveOpeningKickoff();
             BurnQuarterToZero();
@@ -772,8 +737,7 @@ namespace PoFootball.Tests
             Assert.That(_game.Phase, Is.EqualTo(Systems_GamePhase.Overtime), "test premise");
         }
 
-        [Test]
-        public void RegulationEndingLevel_GoesToOvertimeWithAKickoff()
+        private void RegulationEndingLevel_GoesToOvertimeWithAKickoff()
         {
             PlayLevelRegulation();
 
@@ -789,8 +753,7 @@ namespace PoFootball.Tests
         /// THE NFL'S RULE, NOT SUDDEN DEATH. A touchdown on the first possession of
         /// overtime does not end it: the other team is owed the ball.
         /// </summary>
-        [Test]
-        public void AFirstPossessionTouchdown_DoesNotEndOvertime()
+        private void AFirstPossessionTouchdown_DoesNotEndOvertime()
         {
             PlayLevelRegulation();
             KickoffTouchback();
@@ -803,8 +766,7 @@ namespace PoFootball.Tests
             Assert.That(_game.Possession, Is.EqualTo(first.Opponent()), "the other team gets its possession");
         }
 
-        [Test]
-        public void TheSecondTeamFailingToAnswer_EndsOvertime()
+        private void TheSecondTeamFailingToAnswer_EndsOvertime()
         {
             PlayLevelRegulation();
             KickoffTouchback();
@@ -820,8 +782,7 @@ namespace PoFootball.Tests
             Assert.That(_gameOver.Count, Is.EqualTo(1));
         }
 
-        [Test]
-        public void ADefensiveScoreOnTheFirstPossession_EndsOvertime()
+        private void ADefensiveScoreOnTheFirstPossession_EndsOvertime()
         {
             PlayLevelRegulation();
             KickoffTouchback();
@@ -835,8 +796,7 @@ namespace PoFootball.Tests
             Assert.That(_game.Phase, Is.EqualTo(Systems_GamePhase.Final));
         }
 
-        [Test]
-        public void LevelAfterBothPossessions_TheNextScoreWins()
+        private void LevelAfterBothPossessions_TheNextScoreWins()
         {
             PlayLevelRegulation();
             KickoffTouchback();
@@ -857,8 +817,7 @@ namespace PoFootball.Tests
             Assert.That(_game.Phase, Is.EqualTo(Systems_GamePhase.Final), "now the next score wins");
         }
 
-        [Test]
-        public void OvertimeExpiringStillLevel_EndsTheGameTied()
+        private void OvertimeExpiringStillLevel_EndsTheGameTied()
         {
             PlayLevelRegulation();
             KickoffTouchback();
@@ -874,8 +833,7 @@ namespace PoFootball.Tests
         // Fumbles
         // =====================================================================
 
-        [Test]
-        public void ALostFumble_FlipsPossessionAndMirrorsTheSpot()
+        private void ALostFumble_FlipsPossessionAndMirrorsTheSpot()
         {
             ReceiveOpeningKickoff();
 
@@ -887,8 +845,7 @@ namespace PoFootball.Tests
                 YardLineOf(_game.LineOfScrimmageY), Is.EqualTo(100f - 42f).Within(0.1f));
         }
 
-        [Test]
-        public void ALostFumble_StopsTheClockLikeAnyChangeOfPossession()
+        private void ALostFumble_StopsTheClockLikeAnyChangeOfPossession()
         {
             ReceiveOpeningKickoff();
 
@@ -901,8 +858,7 @@ namespace PoFootball.Tests
         /// The defense had it and the offense got it back: a new series where it
         /// ended up, as on any change of possession.
         /// </summary>
-        [Test]
-        public void ABallTheOffenseGetsBack_IsANewSeries()
+        private void ABallTheOffenseGetsBack_IsANewSeries()
         {
             ReceiveOpeningKickoff();
             EndPlayAt(OwnYard(38f));
@@ -921,8 +877,7 @@ namespace PoFootball.Tests
         // The game loop's end state
         // =====================================================================
 
-        [Test]
-        public void HasNextPlay_IsTrueWhileTheGameIsLive()
+        private void HasNextPlay_IsTrueWhileTheGameIsLive()
         {
             Assert.That(_flow.HasNextPlay, Is.True);
 
@@ -931,8 +886,7 @@ namespace PoFootball.Tests
             Assert.That(_flow.HasNextPlay, Is.True, "a resolved down is not an ending");
         }
 
-        [Test]
-        public void HasNextPlay_IsFalseOnceTheGameIsFinal()
+        private void HasNextPlay_IsFalseOnceTheGameIsFinal()
         {
             PlayToFinalWhistle();
 
@@ -940,8 +894,7 @@ namespace PoFootball.Tests
             Assert.That(_flow.HasNextPlay, Is.False);
         }
 
-        [Test]
-        public void PlaysRun_DoesNotAdvanceAfterTheFinalWhistle()
+        private void PlaysRun_DoesNotAdvanceAfterTheFinalWhistle()
         {
             PlayToFinalWhistle();
 
@@ -1047,8 +1000,7 @@ namespace PoFootball.Tests
         // =====================================================================
 
         /// <summary>The receivers take over wherever the punt was downed, in their own frame.</summary>
-        [Test]
-        public void APunt_GivesTheReceiversTheBallWhereItWasDowned()
+        private void APunt_GivesTheReceiversTheBallWhereItWasDowned()
         {
             ReceiveOpeningKickoff();
 
@@ -1063,8 +1015,7 @@ namespace PoFootball.Tests
         }
 
         /// <summary>A punt into the end zone is a touchback at the 20 — NOT the 35 a kickoff touchback uses.</summary>
-        [Test]
-        public void APuntIntoTheEndZone_IsATouchbackAtTheTwenty()
+        private void APuntIntoTheEndZone_IsATouchbackAtTheTwenty()
         {
             ReceiveOpeningKickoff();
             EndPlayAt(OwnYard(70f));
@@ -1080,8 +1031,7 @@ namespace PoFootball.Tests
                 Is.EqualTo(Systems_GameRules.TOUCHBACK_YARD_LINE).Within(0.5f));
         }
 
-        [Test]
-        public void AMadeFieldGoal_ScoresThreeAndKicksOff()
+        private void AMadeFieldGoal_ScoresThreeAndKicksOff()
         {
             ReceiveOpeningKickoff();
             int before = _game.HomeScore;
@@ -1095,8 +1045,7 @@ namespace PoFootball.Tests
         }
 
         /// <summary>A miss hands over the ball at the SPOT OF THE KICK — seven yards behind the line.</summary>
-        [Test]
-        public void AMissedFieldGoal_GivesTheBallUpAtTheSpotOfTheKick()
+        private void AMissedFieldGoal_GivesTheBallUpAtTheSpotOfTheKick()
         {
             ReceiveOpeningKickoff();
             EndPlayAt(OwnYard(60f));
@@ -1113,8 +1062,7 @@ namespace PoFootball.Tests
                 Is.EqualTo(100f - (60f - Systems_SimConstants.PLACEKICK_DEPTH_YARDS)).Within(0.5f));
         }
 
-        [Test]
-        public void AMissFromCloseIn_StillGivesTheDefenseNoWorseThanItsTwenty()
+        private void AMissFromCloseIn_StillGivesTheDefenseNoWorseThanItsTwenty()
         {
             ReceiveOpeningKickoff();
             EndPlayAt(OwnYard(92f));
@@ -1135,8 +1083,7 @@ namespace PoFootball.Tests
             _play.RecordFoul(new Systems_Foul(type, side, 0, spotY, tick));
         }
 
-        [Test]
-        public void AFalseStart_MovesTheOffenseBackFiveAndReplaysTheDown()
+        private void AFalseStart_MovesTheOffenseBackFiveAndReplaysTheDown()
         {
             ReceiveOpeningKickoff();
             float line = _game.LineOfScrimmageY;
@@ -1153,8 +1100,7 @@ namespace PoFootball.Tests
                 YardLineOf(_game.LineOfScrimmageY), Is.EqualTo(StartYardLine - 5f).Within(0.1f));
         }
 
-        [Test]
-        public void HalfTheDistance_AppliesInsideTheTen()
+        private void HalfTheDistance_AppliesInsideTheTen()
         {
             ReceiveOpeningKickoff();
 
@@ -1169,8 +1115,7 @@ namespace PoFootball.Tests
             Assert.That(YardLineOf(_game.LineOfScrimmageY), Is.EqualTo(3f).Within(0.1f));
         }
 
-        [Test]
-        public void DefensiveHolding_IsFiveYardsAndAFirstDownOverAShortGain()
+        private void DefensiveHolding_IsFiveYardsAndAFirstDownOverAShortGain()
         {
             ReceiveOpeningKickoff();
 
@@ -1184,8 +1129,7 @@ namespace PoFootball.Tests
                 YardLineOf(_game.LineOfScrimmageY), Is.EqualTo(StartYardLine + 5f).Within(0.1f));
         }
 
-        [Test]
-        public void ADefensiveFoulThatMovesTheChains_IsBookedAsAPenaltyFirstDown()
+        private void ADefensiveFoulThatMovesTheChains_IsBookedAsAPenaltyFirstDown()
         {
             ReceiveOpeningKickoff();
 
@@ -1196,8 +1140,7 @@ namespace PoFootball.Tests
             Assert.That(_resolved.Last.PenaltyFirstDown, Is.True);
         }
 
-        [Test]
-        public void AnOffsideShortOfTheLineToGain_IsNotAFirstDown()
+        private void AnOffsideShortOfTheLineToGain_IsNotAFirstDown()
         {
             ReceiveOpeningKickoff();
 
@@ -1209,8 +1152,7 @@ namespace PoFootball.Tests
             Assert.That(_resolved.Last.PenaltyFirstDown, Is.False, "1st & 10 became 1st & 5, not a new series");
         }
 
-        [Test]
-        public void AKickoffReturn_CarriesItsYardageFromTheCatch()
+        private void AKickoffReturn_CarriesItsYardageFromTheCatch()
         {
             // Fielded two yards deep in the receivers' end zone, returned to the
             // kicking team's own 72 — the receivers' 28. Thirty yards.
@@ -1224,8 +1166,7 @@ namespace PoFootball.Tests
             Assert.That(_resolved.Last.YardsGained, Is.EqualTo(0f), "a kick gains the offense nothing");
         }
 
-        [Test]
-        public void ThePlayThatEndsAQuarter_KeepsItsOwnResultForTheBoxScore()
+        private void ThePlayThatEndsAQuarter_KeepsItsOwnResultForTheBoxScore()
         {
             ReceiveOpeningKickoff();
             BurnQuarterToZero();
@@ -1238,8 +1179,7 @@ namespace PoFootball.Tests
             Assert.That(_resolved.Last.PlayResult, Is.EqualTo(Systems_DownResult.FirstDown));
         }
 
-        [Test]
-        public void ADefensiveFoulOnATouchdown_IsDeclined()
+        private void ADefensiveFoulOnATouchdown_IsDeclined()
         {
             ReceiveOpeningKickoff();
 
@@ -1251,8 +1191,7 @@ namespace PoFootball.Tests
             Assert.That(_game.HomeScore, Is.EqualTo(6));
         }
 
-        [Test]
-        public void PassInterference_IsASpotFoulAndAFirstDown()
+        private void PassInterference_IsASpotFoulAndAFirstDown()
         {
             ReceiveOpeningKickoff();
 
@@ -1265,8 +1204,7 @@ namespace PoFootball.Tests
             Assert.That(YardLineOf(_game.LineOfScrimmageY), Is.EqualTo(68f).Within(0.1f));
         }
 
-        [Test]
-        public void PassInterferenceInTheEndZone_PutsTheBallOnTheOne()
+        private void PassInterferenceInTheEndZone_PutsTheBallOnTheOne()
         {
             ReceiveOpeningKickoff();
 
@@ -1279,8 +1217,7 @@ namespace PoFootball.Tests
             Assert.That(YardLineOf(_game.LineOfScrimmageY), Is.EqualTo(99f).Within(0.1f));
         }
 
-        [Test]
-        public void OffensiveHolding_IsTenYardsAndTheSameDown()
+        private void OffensiveHolding_IsTenYardsAndTheSameDown()
         {
             ReceiveOpeningKickoff();
 
@@ -1296,8 +1233,7 @@ namespace PoFootball.Tests
         }
 
         /// <summary>The defense declines a hold on a play that lost more than the hold would cost.</summary>
-        [Test]
-        public void OffensiveHoldingOnABigLoss_IsDeclined()
+        private void OffensiveHoldingOnABigLoss_IsDeclined()
         {
             ReceiveOpeningKickoff();
 
@@ -1309,8 +1245,7 @@ namespace PoFootball.Tests
             Assert.That(_game.Down, Is.EqualTo(2));
         }
 
-        [Test]
-        public void IntentionalGrounding_CostsTheDownAndTenYards()
+        private void IntentionalGrounding_CostsTheDownAndTenYards()
         {
             ReceiveOpeningKickoff();
 
@@ -1324,8 +1259,7 @@ namespace PoFootball.Tests
                 YardLineOf(_game.LineOfScrimmageY), Is.EqualTo(StartYardLine - 16f).Within(0.1f));
         }
 
-        [Test]
-        public void FoulsByBothSides_OffsetAndReplayTheDown()
+        private void FoulsByBothSides_OffsetAndReplayTheDown()
         {
             ReceiveOpeningKickoff();
             float line = _game.LineOfScrimmageY;
@@ -1340,8 +1274,7 @@ namespace PoFootball.Tests
             Assert.That(_game.LineOfScrimmageY, Is.EqualTo(line).Within(TOLERANCE));
         }
 
-        [Test]
-        public void AFoulByTheReturnTeam_PullsTheReturnBack()
+        private void AFoulByTheReturnTeam_PullsTheReturnBack()
         {
             ReceiveOpeningKickoff();
 
@@ -1367,15 +1300,13 @@ namespace PoFootball.Tests
         // Timeouts
         // =====================================================================
 
-        [Test]
-        public void EveryTeamStartsWithThreeTimeouts()
+        private void EveryTeamStartsWithThreeTimeouts()
         {
             Assert.That(_game.HomeTimeouts, Is.EqualTo(Systems_GameRules.TIMEOUTS_PER_HALF));
             Assert.That(_game.AwayTimeouts, Is.EqualTo(Systems_GameRules.TIMEOUTS_PER_HALF));
         }
 
-        [Test]
-        public void NoTimeoutIsCalled_OutsideTheLastMinuteOfAHalf()
+        private void NoTimeoutIsCalled_OutsideTheLastMinuteOfAHalf()
         {
             ReceiveOpeningKickoff();
             AdvanceToQuarter(2);
@@ -1386,8 +1317,7 @@ namespace PoFootball.Tests
             Assert.That(_game.HomeTimeouts + _game.AwayTimeouts, Is.EqualTo(6));
         }
 
-        [Test]
-        public void BeforeTheHalf_TheOffenseStopsTheClockAndIsNotChargedTheHuddle()
+        private void BeforeTheHalf_TheOffenseStopsTheClockAndIsNotChargedTheHuddle()
         {
             ReceiveOpeningKickoff();
             AdvanceToQuarter(2);
@@ -1408,8 +1338,7 @@ namespace PoFootball.Tests
             Assert.That(_game.IsClockRunning, Is.False);
         }
 
-        [Test]
-        public void Halftime_GivesBothTeamsTheirTimeoutsBack()
+        private void Halftime_GivesBothTeamsTheirTimeoutsBack()
         {
             ReceiveOpeningKickoff();
             AdvanceToQuarter(2);
@@ -1458,8 +1387,7 @@ namespace PoFootball.Tests
             Assert.That(_game.Possession, Is.EqualTo(Systems_TeamId.Away), "test premise");
         }
 
-        [Test]
-        public void ALateTouchdownToLeadByOne_GoesForTwoAndScoresEightWhenItConverts()
+        private void ALateTouchdownToLeadByOne_GoesForTwoAndScoresEightWhenItConverts()
         {
             SetUpAwayTouchdownToLeadByOne();
 
@@ -1474,8 +1402,7 @@ namespace PoFootball.Tests
             Assert.That(_game.AwayScore, Is.EqualTo(8));
         }
 
-        [Test]
-        public void AFailedTwoPointTry_LeavesTheTouchdownAtSix()
+        private void AFailedTwoPointTry_LeavesTheTouchdownAtSix()
         {
             SetUpAwayTouchdownToLeadByOne();
 
@@ -1486,8 +1413,7 @@ namespace PoFootball.Tests
             Assert.That(_game.AwayScore, Is.EqualTo(6));
         }
 
-        [Test]
-        public void AnEarlyTouchdown_TakesTheKickWhateverTheMargin()
+        private void AnEarlyTouchdown_TakesTheKickWhateverTheMargin()
         {
             ReceiveOpeningKickoff();
 
@@ -1500,8 +1426,7 @@ namespace PoFootball.Tests
         /// VICTORY FORMATION: leading late with fewer seconds left than the downs can
         /// run off, the offense kneels.
         /// </summary>
-        [Test]
-        public void LeadingWithTheClockNearlyGone_TheOffenseKneels()
+        private void LeadingWithTheClockNearlyGone_TheOffenseKneels()
         {
             ReceiveOpeningKickoff();
             ScoreTouchdownAndKickOff();
@@ -1532,8 +1457,7 @@ namespace PoFootball.Tests
             Assert.That(_game.NextPlayKind, Is.EqualTo(Systems_PlayKind.KneelDown));
         }
 
-        [Test]
-        public void TrailingWithNoTimeoutsAndTheClockRunning_TheOffenseSpikes()
+        private void TrailingWithNoTimeoutsAndTheClockRunning_TheOffenseSpikes()
         {
             ReceiveOpeningKickoff();
             AdvanceToQuarter(Systems_GameRules.QUARTER_COUNT);
@@ -1568,6 +1492,118 @@ namespace PoFootball.Tests
             Whistle(_game.LineOfScrimmageY + (11f * Systems_FieldModel.YARD), Systems_PlayOutcome.Tackle, Systems_TeamSide.Offense);
 
             Assert.That(_game.NextPlayKind, Is.EqualTo(Systems_PlayKind.Spike));
+        }
+
+        private void RunCase(System.Action body)
+        {
+            SetUp();
+            try
+            {
+                body();
+            }
+            finally
+            {
+                TearDown();
+            }
+        }
+
+        [Test]
+        public void Systems_GameFlow_Group1()
+        {
+            RunCase(() => TheGameOpensWithAKickoffByAway());
+            RunCase(() => KickOffTouchback_StartsHomeFirstAndTenAtTheTouchbackSpot());
+            RunCase(() => AReturnedKickoff_StartsTheReceiversWhereTheReturnEnded());
+            RunCase(() => AnOnsideKickTheKickingTeamFallsOn_KeepsItThere());
+            RunCase(() => Gain_PastTheChains_IsAFirstDown());
+            RunCase(() => Gain_ShortOfTheChains_AdvancesTheDownAndShortensTheDistance());
+            RunCase(() => Loss_IncreasesTheDistanceToGo());
+            RunCase(() => ASack_IsReportedAsOneAndCostsTheDown());
+            RunCase(() => Incompletion_LeavesTheBallWhereItWas());
+            RunCase(() => FourthDownShort_TurnsTheBallOverAndMirrorsTheSpot());
+            RunCase(() => Interception_FlipsPossessionAndMirrorsTheSpotTheReturnEndedAt());
+            RunCase(() => Mirroring_IsItsOwnInverse());
+            RunCase(() => LineOfScrimmage_IsNeverInsideAnEndZone());
+            RunCase(() => GoalToGo_ReportsWhenTheGoalLineIsNearerThanTheChains());
+            RunCase(() => Touchdown_ScoresSixAndLinesUpTheTry());
+        }
+
+        [Test]
+        public void Systems_GameFlow_Group2()
+        {
+            RunCase(() => AMadeExtraPoint_IsTheSeventhPointAndThenHomeKicksOff());
+            RunCase(() => AMissedExtraPoint_LeavesTheTouchdownAtSix());
+            RunCase(() => ATryTheDefenseReturnsAllTheWay_IsTwoPointsToIt());
+            RunCase(() => APickSix_IsTheDefensesTouchdownAndItsTry());
+            RunCase(() => CarrierDownInItsOwnEndZone_IsASafetyAndAFreeKickFromTheTwenty());
+            RunCase(() => AnInterceptionDownedInTheEndZone_IsATouchbackAtTheTwenty());
+            RunCase(() => Clock_RunsDownWhileTheBallIsLive());
+            RunCase(() => Clock_DoesNotRunWhileTheBallIsDead());
+            RunCase(() => TheTryIsUntimed());
+            RunCase(() => Incompletion_StopsTheClockSoNoHuddleIsCharged());
+            RunCase(() => Tackle_ChargesTheHuddleToTheClock());
+            RunCase(() => OutOfBoundsEarlyInAHalf_DoesNotStopTheClock());
+            RunCase(() => OutOfBoundsLateInTheFourth_StopsTheClock());
+            RunCase(() => TheTwoMinuteWarning_StopsTheClockOnceInTheFourth());
+            RunCase(() => QuarterExpiring_AdvancesTheQuarterRatherThanEndingTheGame());
+        }
+
+        [Test]
+        public void Systems_GameFlow_Group3()
+        {
+            RunCase(() => Halftime_HasHomeKickToAway());
+            RunCase(() => FourthQuarterExpiring_EndsTheGameOnce());
+            RunCase(() => ATouchdownAsTheClockDies_StillGetsItsTry());
+            RunCase(() => RegulationEndingLevel_GoesToOvertimeWithAKickoff());
+            RunCase(() => AFirstPossessionTouchdown_DoesNotEndOvertime());
+            RunCase(() => TheSecondTeamFailingToAnswer_EndsOvertime());
+            RunCase(() => ADefensiveScoreOnTheFirstPossession_EndsOvertime());
+            RunCase(() => LevelAfterBothPossessions_TheNextScoreWins());
+            RunCase(() => OvertimeExpiringStillLevel_EndsTheGameTied());
+            RunCase(() => ALostFumble_FlipsPossessionAndMirrorsTheSpot());
+            RunCase(() => ALostFumble_StopsTheClockLikeAnyChangeOfPossession());
+            RunCase(() => ABallTheOffenseGetsBack_IsANewSeries());
+            RunCase(() => HasNextPlay_IsTrueWhileTheGameIsLive());
+            RunCase(() => HasNextPlay_IsFalseOnceTheGameIsFinal());
+            RunCase(() => PlaysRun_DoesNotAdvanceAfterTheFinalWhistle());
+        }
+
+        [Test]
+        public void Systems_GameFlow_Group4()
+        {
+            RunCase(() => APunt_GivesTheReceiversTheBallWhereItWasDowned());
+            RunCase(() => APuntIntoTheEndZone_IsATouchbackAtTheTwenty());
+            RunCase(() => AMadeFieldGoal_ScoresThreeAndKicksOff());
+            RunCase(() => AMissedFieldGoal_GivesTheBallUpAtTheSpotOfTheKick());
+            RunCase(() => AMissFromCloseIn_StillGivesTheDefenseNoWorseThanItsTwenty());
+            RunCase(() => AFalseStart_MovesTheOffenseBackFiveAndReplaysTheDown());
+            RunCase(() => HalfTheDistance_AppliesInsideTheTen());
+            RunCase(() => DefensiveHolding_IsFiveYardsAndAFirstDownOverAShortGain());
+            RunCase(() => ADefensiveFoulThatMovesTheChains_IsBookedAsAPenaltyFirstDown());
+            RunCase(() => AnOffsideShortOfTheLineToGain_IsNotAFirstDown());
+            RunCase(() => AKickoffReturn_CarriesItsYardageFromTheCatch());
+            RunCase(() => ThePlayThatEndsAQuarter_KeepsItsOwnResultForTheBoxScore());
+            RunCase(() => ADefensiveFoulOnATouchdown_IsDeclined());
+            RunCase(() => PassInterference_IsASpotFoulAndAFirstDown());
+            RunCase(() => PassInterferenceInTheEndZone_PutsTheBallOnTheOne());
+        }
+
+        [Test]
+        public void Systems_GameFlow_Group5()
+        {
+            RunCase(() => OffensiveHolding_IsTenYardsAndTheSameDown());
+            RunCase(() => OffensiveHoldingOnABigLoss_IsDeclined());
+            RunCase(() => IntentionalGrounding_CostsTheDownAndTenYards());
+            RunCase(() => FoulsByBothSides_OffsetAndReplayTheDown());
+            RunCase(() => AFoulByTheReturnTeam_PullsTheReturnBack());
+            RunCase(() => EveryTeamStartsWithThreeTimeouts());
+            RunCase(() => NoTimeoutIsCalled_OutsideTheLastMinuteOfAHalf());
+            RunCase(() => BeforeTheHalf_TheOffenseStopsTheClockAndIsNotChargedTheHuddle());
+            RunCase(() => Halftime_GivesBothTeamsTheirTimeoutsBack());
+            RunCase(() => ALateTouchdownToLeadByOne_GoesForTwoAndScoresEightWhenItConverts());
+            RunCase(() => AFailedTwoPointTry_LeavesTheTouchdownAtSix());
+            RunCase(() => AnEarlyTouchdown_TakesTheKickWhateverTheMargin());
+            RunCase(() => LeadingWithTheClockNearlyGone_TheOffenseKneels());
+            RunCase(() => TrailingWithNoTimeoutsAndTheClockRunning_TheOffenseSpikes());
         }
     }
 }

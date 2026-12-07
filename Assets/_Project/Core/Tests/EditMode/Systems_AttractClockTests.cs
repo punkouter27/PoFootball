@@ -10,8 +10,7 @@ namespace PoFootball.Tests
     /// </summary>
     public sealed class Systems_AttractClockTests
     {
-        [Test]
-        public void OrdinaryFrames_AddUpToTheThreshold()
+        private void OrdinaryFrames_AddUpToTheThreshold()
         {
             float clock = 0f;
 
@@ -24,8 +23,7 @@ namespace PoFootball.Tests
             Assert.That(clock, Is.EqualTo(30f).Within(0.01f));
         }
 
-        [Test]
-        public void ALongFrame_IsNotCountedAsIdleTime()
+        private void ALongFrame_IsNotCountedAsIdleTime()
         {
             float clock = Systems_AttractModeView.Advance(10f, 0.016f);
             Assert.That(clock, Is.EqualTo(10.016f).Within(1e-4f));
@@ -41,8 +39,7 @@ namespace PoFootball.Tests
                 Is.EqualTo(0.25f).Within(1e-6f));
         }
 
-        [Test]
-        public void LongFramesAlone_NeverStartTheDemo()
+        private void LongFramesAlone_NeverStartTheDemo()
         {
             float clock = 0f;
 
@@ -53,6 +50,14 @@ namespace PoFootball.Tests
 
             Assert.That(clock, Is.Zero, "100 one-second frames started the 30 s demo clock");
             Assert.That(Systems_ShowcaseSettings.DEFAULT_IDLE_SECONDS, Is.EqualTo(30f));
+        }
+
+        [Test]
+        public void Systems_AttractClock_AllScenarios()
+        {
+            OrdinaryFrames_AddUpToTheThreshold();
+            ALongFrame_IsNotCountedAsIdleTime();
+            LongFramesAlone_NeverStartTheDemo();
         }
     }
 }

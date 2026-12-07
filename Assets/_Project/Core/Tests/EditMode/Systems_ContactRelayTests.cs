@@ -44,24 +44,21 @@ namespace PoFootball.Tests
         private StubGrindPublisher _grindPublisher;
         private Systems_ContactRelay _relay;
 
-        [SetUp]
-        public void SetUp()
+        private void SetUp()
         {
             _publisher = new StubPublisher();
             _grindPublisher = new StubGrindPublisher();
             _relay = new Systems_ContactRelay(_publisher, _grindPublisher);
         }
 
-        [Test]
-        public void BodiesMovingTogether_AreNotAGrind()
+        private void BodiesMovingTogether_AreNotAGrind()
         {
             _relay.ReportGrind(Vector2.zero, Systems_GrindMessage.AUDIBLE_SPEED * 0.5f);
 
             Assert.That(_grindPublisher.Count, Is.EqualTo(0));
         }
 
-        [Test]
-        public void ADrag_IsPublishedAsItWasReported_AndNotAsAContact()
+        private void ADrag_IsPublishedAsItWasReported_AndNotAsAContact()
         {
             Vector2 point = new Vector2(-2f, 11f);
             float speed = Systems_GrindMessage.AUDIBLE_SPEED * 3f;
@@ -75,8 +72,7 @@ namespace PoFootball.Tests
             Assert.That(_publisher.Count, Is.EqualTo(0));
         }
 
-        [Test]
-        public void ChatterBelowTheFloor_IsNotPublished()
+        private void ChatterBelowTheFloor_IsNotPublished()
         {
             _relay.Report(
                 Vector2.zero, Vector2.up, Systems_ContactMessage.AUDIBLE_IMPULSE * 0.5f);
@@ -84,8 +80,7 @@ namespace PoFootball.Tests
             Assert.That(_publisher.Count, Is.EqualTo(0));
         }
 
-        [Test]
-        public void ARealCollision_IsPublishedAsItWasReported()
+        private void ARealCollision_IsPublishedAsItWasReported()
         {
             Vector2 point = new Vector2(3f, -7f);
             float impulse = Systems_ContactMessage.FULL_IMPULSE;
@@ -98,8 +93,7 @@ namespace PoFootball.Tests
             Assert.That(_publisher.Last.Impulse, Is.EqualTo(impulse));
         }
 
-        [Test]
-        public void Strength_RunsFromTheFloorToFull_AndStopsThere()
+        private void Strength_RunsFromTheFloorToFull_AndStopsThere()
         {
             float midpoint = (Systems_ContactMessage.AUDIBLE_IMPULSE
                 + Systems_ContactMessage.FULL_IMPULSE) * 0.5f;
@@ -117,6 +111,22 @@ namespace PoFootball.Tests
         private static float StrengthOf(float impulse)
         {
             return new Systems_ContactMessage(Vector2.zero, Vector2.up, impulse).Strength;
+        }
+
+        private void RunCase(System.Action body)
+        {
+            SetUp();
+            body();
+        }
+
+        [Test]
+        public void Systems_ContactRelay_AllScenarios()
+        {
+            RunCase(() => BodiesMovingTogether_AreNotAGrind());
+            RunCase(() => ADrag_IsPublishedAsItWasReported_AndNotAsAContact());
+            RunCase(() => ChatterBelowTheFloor_IsNotPublished());
+            RunCase(() => ARealCollision_IsPublishedAsItWasReported());
+            RunCase(() => Strength_RunsFromTheFloorToFull_AndStopsThere());
         }
     }
 }
