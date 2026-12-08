@@ -39,6 +39,8 @@ namespace PoFootball.Tests
             new Vector2Int(1080, 2340),
             new Vector2Int(1080, 2400),
             new Vector2Int(1080, 2520),
+            new Vector2Int(1920, 1080),
+            new Vector2Int(2560, 1080),
         };
 
         /// <summary>Real seconds for a resolution change to reach the layout: the panel re-lays out, the safe area re-applies a frame later.</summary>
@@ -183,7 +185,7 @@ namespace PoFootball.Tests
 
             Assert.That(fit.TextChecked, Is.GreaterThan(0), where + ": the audit saw no text at all");
 
-            if (fit.CutOff + fit.Overflowing + fit.Scrolling + fit.OutOfReach == 0)
+            if (fit.CutOff + fit.Overflowing + fit.Scrolling + fit.OutOfReach + fit.Asymmetry == 0)
             {
                 return;
             }
@@ -193,6 +195,7 @@ namespace PoFootball.Tests
                 .Append("\", overflowing ").Append(fit.Overflowing).Append(" \"").Append(fit.OverflowExample)
                 .Append("\", scrolling ").Append(fit.Scrolling).Append(' ').Append(fit.ScrollingScreen)
                 .Append(", out of reach ").Append(fit.OutOfReach).Append(" \"").Append(fit.OutOfReachExample)
+                .Append("\", asymmetry ").Append(fit.Asymmetry).Append(" \"").Append(fit.AsymmetryExample)
                 .Append("\"\n");
         }
     }

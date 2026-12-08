@@ -283,6 +283,21 @@ namespace PoFootball.Systems
             builder.Register<Systems_WeatherModel>(Lifetime.Singleton);
             builder.Register<Systems_WeatherSystem>(Lifetime.Singleton);
 
+            // Feature suite models & game-layer services (Game mode only; zero training overhead).
+            builder.Register<Systems_StadiumThemeModel>(Lifetime.Singleton);
+            builder.Register<Systems_WindFieldModel>(Lifetime.Singleton);
+            builder.Register<Systems_NextGenStatsModel>(Lifetime.Singleton);
+            builder.Register<Systems_CoachAdviceModel>(Lifetime.Singleton);
+            builder.Register<Systems_BrainXRayModel>(Lifetime.Singleton);
+            builder.Register<Systems_SeasonPersistence>(Lifetime.Singleton);
+            builder.Register<Systems_PlaybookJsonCodec>(Lifetime.Singleton);
+
+            // Lightweight AI autonomy memory & multi-play HTN drive planner (#12-#15).
+            builder.Register<Systems_PlayTendencyMemory>(Lifetime.Singleton);
+            builder.Register<Systems_MatchupConfidenceLedger>(Lifetime.Singleton);
+            builder.Register<Systems_SpatialHeatMemory>(Lifetime.Singleton);
+            builder.Register<Systems_DriveGoalPlanner>(Lifetime.Singleton);
+
             // The viewer's playback speed and pause. Game only: a trainer's speed is time_scale in
             // the config, and nothing in training may touch Time.timeScale. The
             // container disposes it on unload, which is what resets the scale.

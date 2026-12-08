@@ -169,8 +169,10 @@ Shader "PoFootball/Turf"
             half4 TurfFragment(Varyings input) : SV_Target
             {
                 half4 albedo = TurfAlbedo(input.uv) * input.color;
+                albedo.rgb = TurfSpatialWear(albedo.rgb, input.uv);
                 albedo.rgb = TurfRipples(albedo.rgb, input.uv);
                 albedo.rgb = TurfDownMarkers(albedo.rgb, input.uv);
+                albedo.rgb = TurfMegaLights(albedo.rgb, input.uv);
 
                 SurfaceData2D surfaceData;
                 InputData2D inputData;
@@ -287,8 +289,10 @@ Shader "PoFootball/Turf"
             half4 UnlitFragment(Varyings input) : SV_Target
             {
                 half4 color = TurfAlbedo(input.uv) * input.color;
+                color.rgb = TurfSpatialWear(color.rgb, input.uv);
                 color.rgb = TurfRipples(color.rgb, input.uv);
                 color.rgb = TurfDownMarkers(color.rgb, input.uv);
+                color.rgb = TurfMegaLights(color.rgb, input.uv);
                 return color;
             }
             ENDHLSL

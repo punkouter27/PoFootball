@@ -60,6 +60,8 @@ def classify_packages(usings: set[str]) -> tuple[list[dict], list[dict]]:
     # STARTS WITH one of these prefixes counts as a reference.
     PKG_NAMESPACES: dict[str, list[str]] = {
         "com.unity.2d.animation": ["UnityEngine.Animation2D"],
+        "com.ami.broaudio": ["Ami.BroAudio"],
+        "com.unity.ai.inference": ["Unity.InferenceEngine"],
         "com.unity.2d.aseprite": ["UnityEditor.Aseprite"],
         "com.unity.2d.psdimporter": ["UnityEditor.PSDImporter"],
         "com.unity.2d.sprite": ["UnityEngine.U2D"],

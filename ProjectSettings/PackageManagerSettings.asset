@@ -38,8 +38,6 @@ MonoBehaviour:
     m_Scopes:
     - com.github-glitchenzo
     - com.ivanmurzak
-    - com.kyrylokuzyk
-    - com.tayx
     - extensions.unity
     m_IsDefault: 0
     m_IsUnityRegistry: 0
@@ -54,7 +52,7 @@ MonoBehaviour:
     m_Modified: 0
     m_ErrorMessage: 
     m_UserModificationsEntityId:
-      m_rawData: 1099511639694
+      m_rawData: 1099511629693
     m_OriginalEntityId:
-      m_rawData: 1099511639695
+      m_rawData: 1099511629691
   m_LoadAssets: 0

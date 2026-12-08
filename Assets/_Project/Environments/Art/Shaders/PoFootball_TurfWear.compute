@@ -1,0 +1,57 @@
+// Persistent 2D field wear, cleat tracks, tackle skid trenches & snow trails (#5).
+#pragma kernel DecayAndStamp
+
+RWTexture2D<float4> _WearMap;
+StructuredBuffer<float4> _Stamps; // xy = uv [0,1], z = radiusUV, w = intensity (positive = footprint, negative = tackle skid)
+
+uint _Width;
+uint _Height;
+uint _StampCount;
+float _DecayFactor;
+float _SnowMode;
+
+[numthreads(8, 8, 1)]
+void DecayAndStamp(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Width || id.y >= _Height)
+    {
+        return;
+    }
+
+    float2 uv = float2((id.x + 0.5) / _Width, (id.y + 0.5) / _Height);
+    float4 current = _WearMap[id.xy];
+
+    current.r *= _DecayFactor;
+    current.g *= _DecayFactor;
+    current.b *= lerp(_DecayFactor, 0.9995, _SnowMode);
+
+    for (uint i = 0; i < _StampCount; i++)
+    {
+        float4 stamp = _Stamps[i];
+        float2 delta = uv - stamp.xy;
+        float distSq = dot(delta, delta);
+        float radSq = max(stamp.z * stamp.z, 1e-6);
+
+        if (distSq < radSq)
+        {
+            float falloff = 1.0 - (distSq / radSq);
+            float amount = abs(stamp.w) * falloff;
+
+            if (stamp.w < 0.0)
+            {
+                current.g = saturate(current.g + amount);
+            }
+            else
+            {
+                current.r = saturate(current.r + amount);
+            }
+
+            if (_SnowMode > 0.5)
+            {
+                current.b = saturate(current.b + amount * 0.85);
+            }
+        }
+    }
+
+    _WearMap[id.xy] = current;
+}

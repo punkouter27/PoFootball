@@ -23,9 +23,18 @@ namespace PoFootball.Agents
         private static Agent_BrainTable _table;
         private static bool _loaded;
 
+        private const string AI_TIER_PREF_KEY = "PoFootball.Game.AiTier";
+
         internal static ModelAsset ModelFor(Systems_BrainGroup group)
         {
             EnsureLoaded();
+
+            // Rookie tier runs the approachable built-in heuristic even when promoted brains exist.
+            if (PlayerPrefs.GetInt(AI_TIER_PREF_KEY, (int)Systems_AiDifficultyTier.Pro)
+                == (int)Systems_AiDifficultyTier.Rookie)
+            {
+                return null;
+            }
 
             return _table == null ? null : _table.ModelFor(group);
         }

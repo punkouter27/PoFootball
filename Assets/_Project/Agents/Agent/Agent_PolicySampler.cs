@@ -192,12 +192,14 @@ namespace PoFootball.Agents
 
         public void Dispose()
         {
+            // Dispose worker before input tensors so WebGL IL2CPP finalizers never
+            // observe a disposed ITensorData backing buffer while a worker holds it.
+            _worker?.Dispose();
             _observationTensor?.Dispose();
             _maskTensor?.Dispose();
-            _worker?.Dispose();
+            _worker = null;
             _observationTensor = null;
             _maskTensor = null;
-            _worker = null;
         }
     }
 }

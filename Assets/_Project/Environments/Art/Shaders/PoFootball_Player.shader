@@ -82,6 +82,11 @@ Shader "PoFootball/Player"
         // body that swelled past it would be drawn somewhere it cannot be hit.
         _Breath("Laboured breathing", Range(0, 0.15)) = 0
 
+        // Softbody elastic contact deformation (#9): directional squash along
+        // impact normal with area-preserving stretch perpendicular to it.
+        _Squash("Softbody squash", Range(0, 0.25)) = 0
+        _SquashAngle("Softbody squash angle (rad)", Float) = 0
+
         _MaskTex("Mask", 2D) = "white" {}
         _NormalMap("Normal Map", 2D) = "bump" {}
         [HideInInspector] _Color("Tint", Color) = (1,1,1,1)
@@ -115,7 +120,9 @@ Shader "PoFootball/Player"
             float _Lean;                    \
             float _Impact;                  \
             float _Breath;                  \
-            float _Relief;
+            float _Relief;                  \
+            float _Squash;                  \
+            float _SquashAngle;
 
         // Narrows the body across its local X. The rigidbody already rotates the
         // player to face its direction of travel, so local X is "across the
@@ -130,6 +137,30 @@ Shader "PoFootball/Player"
         float3 PoFootballBreathe(float3 positionOS, float breath)
         {
             return float3(positionOS.xy * (1.0 - breath), positionOS.z);
+        }
+
+        // Area-preserving 2D softbody contact squash (#9). Zero at rest.
+        float3 PoFootballSoftbodySquash(float3 positionOS, float squash, float angle)
+        {
+            if (squash <= 0.0001)
+            {
+                return positionOS;
+            }
+
+            float s = sin(angle);
+            float c = cos(angle);
+            float2 rotated = float2(
+                positionOS.x * c + positionOS.y * s,
+                -positionOS.x * s + positionOS.y * c);
+
+            rotated.x *= (1.0 - squash);
+            rotated.y *= (1.0 + squash * 0.55);
+
+            float2 restored = float2(
+                rotated.x * c - rotated.y * s,
+                rotated.x * s + rotated.y * c);
+
+            return float3(restored, positionOS.z);
         }
         ENDHLSL
 
@@ -178,6 +209,7 @@ Shader "PoFootball/Player"
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
                 input.positionOS = PoFootballLean(input.positionOS, _Lean);
                 input.positionOS = PoFootballBreathe(input.positionOS, _Breath);
+                input.positionOS = PoFootballSoftbodySquash(input.positionOS, _Squash, _SquashAngle);
 
                 Varyings o = CommonLitVertex(input);
                 o.color = input.color * _Color * unity_SpriteColor;
@@ -241,6 +273,7 @@ Shader "PoFootball/Player"
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
                 input.positionOS = PoFootballLean(input.positionOS, _Lean);
                 input.positionOS = PoFootballBreathe(input.positionOS, _Breath);
+                input.positionOS = PoFootballSoftbodySquash(input.positionOS, _Squash, _SquashAngle);
 
                 Varyings o = CommonNormalsVertex(input);
                 o.color = input.color * _Color * unity_SpriteColor;
@@ -297,6 +330,7 @@ Shader "PoFootball/Player"
                 input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
                 input.positionOS = PoFootballLean(input.positionOS, _Lean);
                 input.positionOS = PoFootballBreathe(input.positionOS, _Breath);
+                input.positionOS = PoFootballSoftbodySquash(input.positionOS, _Squash, _SquashAngle);
 
                 Varyings o = CommonUnlitVertex(input);
                 o.color = input.color * _Color * unity_SpriteColor;

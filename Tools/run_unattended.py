@@ -7,7 +7,7 @@ judge it and write its report.
 WHAT IT DOES, IN ORDER
 ----------------------
 1. Starts mlagents-learn headless (CUDA_VISIBLE_DEVICES=-1, --num-envs, --base-port)
-   in a console of its own, so it can be sent CTRL+C, and Tools/watch_hacks.py
+   in a console of its own, so it can be sent CTRL+C, and Tools/watch_unified.py
    alongside it with --stop-trainer.
 2. Every minute: a trainer that died WITHOUT a watcher HALT is restarted with
    --resume (it picks up from its last checkpoint; at most --max-restarts times).
@@ -129,7 +129,7 @@ class Run:
         command = [
             str(PYTHON),
             "-u",
-            str(REPO_ROOT / "Tools" / "watch_hacks.py"),
+            str(REPO_ROOT / "Tools" / "watch_unified.py"),
             "--run",
             self.args.run,
             "--stop-trainer",
@@ -149,14 +149,14 @@ class Run:
     def stop_trainer_cleanly(self) -> None:
         if not self.trainer or self.trainer.poll() is not None:
             return
-        # watch_hacks.stop_trainer attaches to the trainer's console; run it in a
+        # watch_unified.stop_trainer attaches to the trainer's console; run it in a
         # child so THIS process never gives up its own.
         subprocess.run(
             [
                 str(PYTHON),
                 "-c",
-                f"import sys; sys.path.insert(0, r'{REPO_ROOT / 'Tools'}'); import watch_hacks; "
-                f"watch_hacks.stop_trainer({self.trainer.pid})",
+                f"import sys; sys.path.insert(0, r'{REPO_ROOT / 'Tools'}'); import watch_unified; "
+                f"watch_unified.stop_trainer({self.trainer.pid})",
             ],
             cwd=REPO_ROOT,
             creationflags=subprocess.CREATE_NO_WINDOW,
@@ -326,7 +326,7 @@ def main() -> int:
     parser.add_argument("--resume", action="store_true", help="the run exists; continue it")
     parser.add_argument("--num-envs", type=int, default=4)
     parser.add_argument("--base-port", type=int, default=5400)
-    parser.add_argument("--stall-after", type=int, default=0, help="passed to watch_hacks.py")
+    parser.add_argument("--stall-after", type=int, default=0, help="passed to watch_unified.py")
     parser.add_argument("--max-restarts", type=int, default=5)
     parser.add_argument("--realism-last", type=int, default=4, help="checkpoints to judge at the end; 0 skips it")
     parser.add_argument(

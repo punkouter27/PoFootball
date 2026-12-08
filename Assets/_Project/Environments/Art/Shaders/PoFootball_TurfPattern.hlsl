@@ -315,4 +315,108 @@ half3 TurfDownMarkers(half3 color, float2 uv)
     return color;
 }
 
+// --- Spatial GPU/Burst wear map (#5) & Stadium MegaLights (#1) -------------
+TEXTURE2D(_PoFootballWearMap);
+SAMPLER(sampler_PoFootballWearMap);
+float4 _PoFootballWearTint; // rgb = mud/snow tint, a = active blend weight
+
+#define POFOOTBALL_MEGALIGHT_SLOTS 16
+float4 _PoFootballMegaLights[POFOOTBALL_MEGALIGHT_SLOTS];      // xy = world pos (m), z = invRadiusSq, w = intensity
+float4 _PoFootballMegaLightColors[POFOOTBALL_MEGALIGHT_SLOTS]; // rgb = color, a = unused
+float _PoFootballMegaLightCount;
+float4 _PoFootballBounceParams; // x = bounceStrength, y = timeOfDayWarmth, z = unused, w = active
+float4 _PoFootballSurfaceFx;    // x = rainWetness, y = frostAmount, z = dewAmount, w = windSpeed
+float4 _PoFootballWindDir;      // xy = normalized wind dir
+
+half3 TurfSpatialWear(half3 color, float2 uv)
+{
+    if (_PoFootballWearTint.a <= 0.001)
+    {
+        return color;
+    }
+
+    half4 wearSample = SAMPLE_TEXTURE2D(_PoFootballWearMap, sampler_PoFootballWearMap, uv);
+    float footprint = saturate(wearSample.r);
+    float skid = saturate(wearSample.g);
+    float snowTrail = saturate(wearSample.b);
+
+    float dirtBlend = saturate((footprint * 0.45 + skid * 0.75) * _PoFootballWearTint.a);
+    color = lerp(color, _PoFootballWearTint.rgb, dirtBlend * 0.65);
+
+    if (snowTrail > 0.01)
+    {
+        half3 snowColor = half3(0.84, 0.90, 0.95);
+        color = lerp(color, snowColor, saturate(snowTrail * 0.45 * _PoFootballWearTint.a));
+    }
+
+    // #12 Fluid surface puddle advection & wet-turf specular sheen (bounded <= 24 ALU ops).
+    float wetness = saturate(_PoFootballSurfaceFx.x);
+    if (wetness > 0.02)
+    {
+        float2 advectedUv = uv * 24.0 - (_PoFootballWindDir.xy * _Time.y * (0.4 + _PoFootballSurfaceFx.w * 0.12));
+        float puddleMask = smoothstep(0.18, 0.62, footprint + skid * 0.8 + TurfValueNoise(uv * 11.0) * 0.35) * wetness;
+        float ripple = 0.5 + 0.5 * sin(advectedUv.x * 3.1 + advectedUv.y * 2.7 + _Time.y * 4.5);
+        half3 wetReflect = half3(0.28, 0.36, 0.44) * (0.45 + 0.55 * ripple);
+        color = lerp(color, color * 0.72 + wetReflect * 0.38, puddleMask * 0.55);
+    }
+
+    // #16 Anisotropic dew & cold-weather frost sparkle (bounded <= 20 ALU ops).
+    float frost = saturate(_PoFootballSurfaceFx.y);
+    if (frost > 0.02)
+    {
+        float sparkle = step(0.965, TurfHash(floor(uv * float2(180.0, 360.0)) + floor(_Time.y * 2.0) * 0.01));
+        color += half3(0.32, 0.38, 0.45) * (sparkle * frost * 0.65);
+        color = lerp(color, half3(0.72, 0.80, 0.86), frost * 0.14 * (1.0 - footprint));
+    }
+
+    float dew = saturate(_PoFootballSurfaceFx.z);
+    if (dew > 0.02)
+    {
+        float clearedDew = saturate(1.0 - footprint * 1.4);
+        color += half3(0.05, 0.09, 0.07) * (dew * clearedDew);
+    }
+
+    return color;
+}
+
+half3 TurfMegaLights(half3 color, float2 uv)
+{
+    int count = (int)_PoFootballMegaLightCount;
+    if (count <= 0)
+    {
+        return color;
+    }
+
+    float halfTotal = _HalfLengthYards + _EndZoneYards;
+    float2 worldMeters = float2(
+        (uv.x - 0.5) * 2.0 * _HalfWidthYards * 0.9144,
+        (uv.y - 0.5) * 2.0 * halfTotal * 0.9144);
+
+    half3 lightAccum = half3(0.0, 0.0, 0.0);
+    int capped = min(count, POFOOTBALL_MEGALIGHT_SLOTS);
+
+    for (int slot = 0; slot < POFOOTBALL_MEGALIGHT_SLOTS; slot++)
+    {
+        if (slot >= capped)
+        {
+            break;
+        }
+
+        float4 emitter = _PoFootballMegaLights[slot];
+        if (emitter.w <= 0.001)
+        {
+            continue;
+        }
+
+        float2 delta = worldMeters - emitter.xy;
+        float distSq = dot(delta, delta);
+        float atten = 1.0 / (1.0 + distSq * max(emitter.z, 0.0001));
+        atten *= atten;
+        lightAccum += _PoFootballMegaLightColors[slot].rgb * (atten * emitter.w);
+    }
+
+    // Clamp added energy so normal play never crosses the bloom threshold (1.35).
+    return color + min(lightAccum, half3(0.32, 0.32, 0.32));
+}
+
 #endif // POFOOTBALL_TURF_PATTERN_INCLUDED

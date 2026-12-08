@@ -205,6 +205,15 @@ half4 PlayerBody(float2 uv, half4 tint, half2 keyDirection)
         body += _ImpactColor.rgb * rim * impact * 1.6;
     }
 
+    // --- Soft turf GI bounce (#1) -------------------------------------------
+    // Subtle upward turf/end-zone color bounce along the outer rim when MegaLights
+    // is active. Bounded strictly below bloom headroom.
+    if (_PoFootballKeyLight.w > 0.5)
+    {
+        float bounceRim = (1.0 - smoothstep(0.35, 0.85, coverage)) * 0.08;
+        body += half3(0.14, 0.24, 0.16) * bounceRim;
+    }
+
     return half4(body, alpha * tint.a);
 }
 

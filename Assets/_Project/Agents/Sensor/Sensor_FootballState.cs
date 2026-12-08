@@ -267,6 +267,99 @@ namespace PoFootball.Sensors
             buffer[cursor++] = Mathf.Clamp(traits.Discipline, -1f, 1f);
         }
 
+        /// <summary>
+        /// Bit-for-bit identical fast path reading shared per-tick normalizations from
+        /// <see cref="Sensor_SharedObservationCache"/> (#16) so 22 agents avoid redundant
+        /// division and clamping on every decision tick.
+        /// </summary>
+        public static void WriteWithCache(
+            float[] buffer,
+            Systems_FieldModel field,
+            Sensor_SharedObservationCache shared,
+            Systems_PlayerRole role,
+            Systems_PlayerTraits traits,
+            Vector2 position,
+            Vector2 velocity,
+            float rotationDegrees,
+            float angularVelocityDegrees,
+            float fatigue,
+            bool isCarrier,
+            float possession)
+        {
+            int cursor = 0;
+
+            for (int roleIndex = 0; roleIndex < Systems_RoleTable.ROLE_COUNT; roleIndex++)
+            {
+                buffer[cursor++] = roleIndex == (int)role ? 1f : 0f;
+            }
+
+            buffer[cursor++] = field.NormalizeX(position.x);
+            buffer[cursor++] = field.NormalizeY(position.y);
+
+            float rotationRadians = rotationDegrees * Mathf.Deg2Rad;
+            float cos = Mathf.Cos(rotationRadians);
+            float sin = Mathf.Sin(rotationRadians);
+
+            float topSpeed = Systems_RoleTable.TopSpeedOf(role, traits);
+            float sideways = (velocity.x * cos) + (velocity.y * sin);
+            float forward = (-velocity.x * sin) + (velocity.y * cos);
+            buffer[cursor++] = Mathf.Clamp(sideways / topSpeed, -1f, 1f);
+            buffer[cursor++] = Mathf.Clamp(forward / topSpeed, -1f, 1f);
+
+            buffer[cursor++] = cos;
+            buffer[cursor++] = sin;
+
+            buffer[cursor++] = Mathf.Clamp01(fatigue);
+            buffer[cursor++] = isCarrier ? 1f : 0f;
+
+            Vector2 toBall = shared.BallPosition - position;
+            Vector2 ballVelocity = shared.BallVelocity;
+            buffer[cursor++] = NormalizeRange((toBall.x * cos) + (toBall.y * sin));
+            buffer[cursor++] = NormalizeRange((-toBall.x * sin) + (toBall.y * cos));
+            buffer[cursor++] = Mathf.Clamp(
+                ((ballVelocity.x * cos) + (ballVelocity.y * sin)) / Systems_SimConstants.PASS_SPEED_MAX,
+                -1f, 1f);
+            buffer[cursor++] = Mathf.Clamp(
+                ((-ballVelocity.x * sin) + (ballVelocity.y * cos)) / Systems_SimConstants.PASS_SPEED_MAX,
+                -1f, 1f);
+
+            buffer[cursor++] = shared.BallHeld;
+            buffer[cursor++] = shared.BallInFlight;
+            buffer[cursor++] = shared.BallKicked;
+            buffer[cursor++] = shared.BallLoose;
+
+            buffer[cursor++] = Mathf.Clamp(Systems_FieldModel.YardsToAttackingGoal(position.y) / 100f, -1f, 1f);
+            buffer[cursor++] = NormalizeRange(shared.LineOfScrimmageY - position.y);
+
+            buffer[cursor++] = Mathf.Clamp(
+                (angularVelocityDegrees * Mathf.Deg2Rad) / Systems_RoleTable.TurnRateOf(role, traits),
+                -1f, 1f);
+
+            buffer[cursor++] = shared.PlayClockNormalized;
+            buffer[cursor++] = shared.DownNormalized;
+            buffer[cursor++] = shared.YardsToGoNormalized;
+
+            bool isOffense = Systems_RoleTable.SideOf(role) == Systems_TeamSide.Offense;
+            int callInt = (int)shared.Call;
+            for (int callIndex = 0; callIndex < PLAY_CALL_SLOTS; callIndex++)
+            {
+                buffer[cursor++] = (isOffense && callInt == callIndex + 1) ? 1f : 0f;
+            }
+
+            buffer[cursor++] = Mathf.Clamp(possession, -1f, 1f);
+            buffer[cursor++] = shared.BallHeightNormalized;
+            buffer[cursor++] = shared.KindKickoff;
+            buffer[cursor++] = shared.KindPunt;
+            buffer[cursor++] = shared.KindPlacekick;
+            buffer[cursor++] = shared.KindTwoPoint;
+            buffer[cursor++] = shared.PreSnapFlag;
+
+            buffer[cursor++] = Mathf.Clamp(traits.Speed, -1f, 1f);
+            buffer[cursor++] = Mathf.Clamp(traits.Strength, -1f, 1f);
+            buffer[cursor++] = Mathf.Clamp(traits.Agility, -1f, 1f);
+            buffer[cursor++] = Mathf.Clamp(traits.Discipline, -1f, 1f);
+        }
+
         private static float NormalizeRange(float metres)
         {
             return Mathf.Clamp(

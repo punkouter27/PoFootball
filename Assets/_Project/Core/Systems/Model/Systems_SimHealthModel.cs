@@ -1,12 +1,5 @@
 namespace PoFootball.Models
 {
-    public enum Systems_AppMode
-    {
-        Watch = 0,
-        Play = 1,
-        Testbed = 2,
-    }
-
     /// <summary>
     /// What the simulation knows about its own health, for the DEBUG sheet.
     ///

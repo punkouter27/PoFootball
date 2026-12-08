@@ -218,3 +218,8 @@ Tools/publish-venv/
 
 # Generated Unity C# project files
 /*.csproj
+
+# Local code-graph cache, capture dumps, and nested tool venvs
+.aura/
+/SCREENSHOTS/
+Tools/.venv/
