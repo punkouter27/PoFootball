@@ -40,6 +40,7 @@ namespace PoFootball.Systems
         private readonly Systems_GameModel _game;
         private readonly Systems_PlayModel _play;
         private readonly Systems_PlayerRegistry _registry;
+        private readonly Systems_SimSpeedSystem _simSpeed;
         private readonly IDisposable _subscription;
         private readonly int[] _deck = new int[Systems_Playbook.Plays.Length];
 
@@ -50,12 +51,14 @@ namespace PoFootball.Systems
             Systems_GameModel game,
             Systems_PlayModel play,
             Systems_PlayerRegistry registry,
+            Systems_SimSpeedSystem simSpeed,
             ISubscriber<Systems_PlaySnappedMessage> snapped)
         {
             _control = control;
             _game = game;
             _play = play;
             _registry = registry;
+            _simSpeed = simSpeed;
 
             uint seed = Systems_EpisodeSeed.Value ^ SEED_OFFSET;
             _rng = new Random(seed == 0u ? 1u : seed);
@@ -82,7 +85,14 @@ namespace PoFootball.Systems
 
         public void FixedTick()
         {
-            _control.SetHumanOnOffense(IsHumanDown());
+            bool humanDown = IsHumanDown();
+
+            _control.SetHumanOnOffense(humanDown);
+
+            // Every snap that is not his — the computer's drives, the kicks and the
+            // tries — plays fast (Systems_SimSpeedSystem.SetFastForward); his own
+            // downs, and the final whistle, at the speed he chose.
+            _simSpeed.SetFastForward(!humanDown && _game.Phase != Systems_GamePhase.Final);
 
             ApplyPick(_control.TakePick());
 

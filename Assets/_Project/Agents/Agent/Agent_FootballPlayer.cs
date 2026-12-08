@@ -936,6 +936,18 @@ namespace PoFootball.Agents
                 return;
             }
 
+            // THE HUMAN OVERRIDES WHATEVER DECIDED THIS STEP. His commands used to be
+            // written only from Heuristic, which ML-Agents never calls for an agent
+            // that has a model, so once a brain was promoted the QB challenge's
+            // quarterback played himself: taps were ignored and a double tap's pass
+            // sat queued all play. Written here, every step, the same buffer is
+            // judged by the same handlers below whether a brain or the script
+            // filled it.
+            if (IsHumanControlled())
+            {
+                OverrideWithHuman(actions);
+            }
+
             ActionSegment<float> continuous = actions.ContinuousActions;
 
             float cx = continuous[0];
@@ -1092,10 +1104,16 @@ namespace PoFootball.Agents
         /// <summary>
         /// The kick-or-go call, before the snap, on fourth down. Anything but a kick
         /// is refused by Systems_PlayModel.LatchCall in this window.
+        ///
+        /// NOT ON A HUMAN DOWN. There the kick is a card he picks
+        /// (Systems_QbChallengeSystem.ApplyPick). Heuristic already stayed quiet,
+        /// but a promoted Quarterback brain does not run Heuristic, and its
+        /// pre-snap PUNT latched before he had chosen: every other card in his
+        /// hand then did nothing when tapped.
         /// </summary>
         private void HandlePreSnapCall(ActionBuffers actions)
         {
-            if (!_play.CanCallKick)
+            if (!_play.CanCallKick || IsHumanDown())
             {
                 return;
             }
@@ -2032,9 +2050,12 @@ namespace PoFootball.Agents
             // damping has to ask for it.
             _settleRadius = 0f;
 
+            // The human's player is written in OnActionReceived (OverrideWithHuman),
+            // the one place that sees a brain's actions as well as these. Filling
+            // it here too would spend his one-shot pass or handoff on a buffer the
+            // override then overwrites.
             if (IsHumanControlled())
             {
-                HumanControl(continuousActions, discreteActions);
                 return;
             }
 
@@ -2482,6 +2503,35 @@ namespace PoFootball.Agents
                     _side == Systems_TeamSide.Offense,
                     _isCarrier,
                     _play.Phase == Systems_PlayPhase.Live);
+        }
+
+        /// <summary>Whether this snap is the QB challenge human's (Systems_HumanControlModel.HumanOnOffense).</summary>
+        private bool IsHumanDown()
+        {
+            return _humanControl != null && _humanControl.HumanOnOffense;
+        }
+
+        /// <summary>
+        /// Replaces this step's actions with the human's, from a cleared buffer as
+        /// Heuristic starts from, so nothing the brain wrote survives into a
+        /// branch he did not set.
+        /// </summary>
+        private void OverrideWithHuman(ActionBuffers actions)
+        {
+            ActionSegment<float> continuousActions = actions.ContinuousActions;
+            ActionSegment<int> discreteActions = actions.DiscreteActions;
+
+            for (int index = 0; index < continuousActions.Length; index++)
+            {
+                continuousActions[index] = 0f;
+            }
+
+            for (int index = 0; index < discreteActions.Length; index++)
+            {
+                discreteActions[index] = 0;
+            }
+
+            HumanControl(continuousActions, discreteActions);
         }
 
         /// <summary>

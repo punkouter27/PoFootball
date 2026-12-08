@@ -11,6 +11,8 @@ namespace PoFootball.Views
     ///     on the menu   a CPU game starts as a DEMO game
     ///     in a game     the camera cycles BROADCAST -> FOLLOW -> ORBIT every
     ///                   CameraDwellSeconds, under a "press any key" caption
+    ///                   — except a QB challenge, which waits on its human, and
+    ///                   a viewer's game that has reached its final whistle
     ///
     /// Any input ends it: a demo game goes back to the menu (and so does one that
     /// reaches the final whistle), a game the viewer started keeps playing with
@@ -109,9 +111,16 @@ namespace PoFootball.Views
 
             float delta = Time.unscaledDeltaTime;
 
+            // A viewer's game that is over: the result card is his to read, and
+            // the caption bar would sit on top of REMATCH, SAME GAME and MENU.
+            if (_active && !DemoGame && !_onMenu && Systems_SceneRouter.HasFinishedGame)
+            {
+                Deactivate();
+            }
+
             if (!_active)
             {
-                _idleSeconds = Suppressed ? 0f : Advance(_idleSeconds, delta);
+                _idleSeconds = Suppressed || IsHeldByGame() ? 0f : Advance(_idleSeconds, delta);
 
                 if (_idleSeconds >= _settings.IdleSeconds)
                 {
@@ -166,14 +175,32 @@ namespace PoFootball.Views
             if (_onMenu)
             {
                 // Once: the load replaces this scene, and the game's own copy of
-                // this view takes the demo from there.
+                // this view takes the demo from there. Flagged AFTER the call,
+                // because every load through the router clears the flag first.
                 _active = true;
-                DemoGame = true;
                 Systems_SceneRouter.LoadGame();
+                DemoGame = true;
                 return;
             }
 
             Activate();
+        }
+
+        /// <summary>
+        /// A game scene the idle clock must leave alone. A QB challenge holds every
+        /// snap for its human (Systems_QbChallengeSystem), so a minute spent over
+        /// the play cards is thinking, not absence; and a viewer's finished game is
+        /// showing him its result. Neither is a screen to take over.
+        /// </summary>
+        private bool IsHeldByGame()
+        {
+            if (_onMenu || DemoGame)
+            {
+                return false;
+            }
+
+            return Systems_SceneRouter.LoadedVariant == Systems_GameVariant.QbChallenge
+                || Systems_SceneRouter.HasFinishedGame;
         }
 
         private void Activate()

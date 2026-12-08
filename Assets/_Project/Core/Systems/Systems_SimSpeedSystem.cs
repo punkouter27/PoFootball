@@ -35,6 +35,15 @@ namespace PoFootball.Systems
         private static readonly float[] Speeds = { 1f, 2f, 4f, 0.5f };
 
         /// <summary>
+        /// The floor under the viewer's speed while the computer has the ball in a
+        /// QB challenge (SetFastForward). The same 4x the cycle tops out at, for the
+        /// same phone ceiling.
+        /// </summary>
+        public const float FAST_FORWARD_SCALE = 4f;
+
+        private bool _fastForward;
+
+        /// <summary>
         /// Starts at 1x WITHOUT writing it. Construction happens while the scene
         /// loads, and the Editor's measurement modes (Editor_SimSpeed,
         /// Editor_RealismEval) set their own scale around that moment; writing 1 here
@@ -46,6 +55,26 @@ namespace PoFootball.Systems
         public float Speed => Speeds[_speedIndex];
 
         public bool IsPaused { get; private set; }
+
+        /// <summary>
+        /// Plays the snaps that are not the human's at FAST_FORWARD_SCALE or the
+        /// viewer's speed, whichever is faster. A QB challenge scores only his
+        /// points, and the computer's drives were spending a third or more of his
+        /// three minutes in real time watching other people play
+        /// (Systems_QbChallengeSystem). Game clock and results are untouched —
+        /// fixed delta time is, as everywhere here, left alone. Writes the scale
+        /// only when the setting changes, so it can be called every tick.
+        /// </summary>
+        public void SetFastForward(bool fastForward)
+        {
+            if (_fastForward == fastForward)
+            {
+                return;
+            }
+
+            _fastForward = fastForward;
+            Apply();
+        }
 
         /// <summary>1x -> 2x -> 4x -> 0.5x -> 1x. Applies when play resumes if paused.</summary>
         public void Cycle()
@@ -78,13 +107,14 @@ namespace PoFootball.Systems
         /// </summary>
         public void ResetToNormal()
         {
-            if (_speedIndex == 0 && !IsPaused)
+            if (_speedIndex == 0 && !IsPaused && !_fastForward)
             {
                 return;
             }
 
             _speedIndex = 0;
             IsPaused = false;
+            _fastForward = false;
             Apply();
         }
 
@@ -112,7 +142,18 @@ namespace PoFootball.Systems
 
         private void Apply()
         {
-            Time.timeScale = IsPaused ? 0f : Speeds[_speedIndex];
+            Time.timeScale = ScaleFor(Speeds[_speedIndex], IsPaused, _fastForward);
+        }
+
+        /// <summary>The time scale for a chosen speed, a pause and a fast-forward. Pause wins.</summary>
+        public static float ScaleFor(float speed, bool isPaused, bool fastForward)
+        {
+            if (isPaused)
+            {
+                return 0f;
+            }
+
+            return fastForward ? Mathf.Max(speed, FAST_FORWARD_SCALE) : speed;
         }
     }
 }

@@ -50,6 +50,13 @@ namespace PoFootball.Views
         /// </summary>
         public static bool HasFinishedGame => _pendingSummary != null;
 
+        /// <summary>
+        /// The variant of the game this router last loaded: Standard until one is
+        /// asked for. Attract mode reads it, because a QB challenge is waiting on
+        /// its human and must never be taken over as idle.
+        /// </summary>
+        internal static Systems_GameVariant LoadedVariant { get; private set; }
+
         public static void LoadMenu()
         {
             Load(MENU_SCENE);
@@ -124,6 +131,14 @@ namespace PoFootball.Views
             // tap must not change the seed of a load already under way.
             Systems_EpisodeSeed.RequestGameSeed(seed);
             Systems_GameVariantRequest.Request(variant);
+            LoadedVariant = variant;
+
+            // EVERY LOAD IS A VIEWER'S UNLESS THE DEMO SAYS OTHERWISE, which it does
+            // after this call (Systems_AttractModeView.StartDemo). A demo left by
+            // any route but a key press — the status HUD's MENU, a harness — kept
+            // the flag, and the next game the viewer chose was treated as a demo:
+            // its final whistle skipped the result straight back to the menu.
+            Systems_AttractModeView.ResetDemoGame();
             Load(GAME_SCENE);
         }
 
@@ -181,6 +196,7 @@ namespace PoFootball.Views
         {
             _isLoading = false;
             _pendingSummary = null;
+            LoadedVariant = Systems_GameVariant.Standard;
         }
     }
 }
