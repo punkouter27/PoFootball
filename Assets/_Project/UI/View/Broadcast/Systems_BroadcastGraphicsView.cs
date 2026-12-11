@@ -258,7 +258,9 @@ namespace PoFootball.Views
                 PublishLine();
             }
 
-            bool ribbonOn = Systems_BroadcastSettings.WinProbability;
+            // Not in the QB challenge's drill: the other side never has the ball,
+            // so "who wins" is a meaningless 50% that creeps to 100%.
+            bool ribbonOn = Systems_BroadcastSettings.WinProbability && !_game.Length.Arcade;
 
             if (ribbonOn != _ribbonShown)
             {

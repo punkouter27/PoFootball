@@ -149,9 +149,8 @@ PlayerSettings:
   loadStoreDebugModeEnabled: 0
   visionOSBundleVersion: 1.0
   tvOSBundleVersion: 1.0
-  bundleVersion: 261126
-  preloadedAssets:
-  - {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
+  bundleVersion: 261211
+  preloadedAssets: []
   metroInputSource: 0
   wsaTransparentSwapchain: 0
   xboxOneDisableKinectGpuReservation: 1
@@ -693,7 +692,7 @@ PlayerSettings:
   webGLShowDiagnostics: 0
   webGLDataCaching: 1
   webGLDebugSymbols: 0
-  webGLEmscriptenArgs: 
+  webGLEmscriptenArgs: --bind
   webGLModulesDirectory: 
   webGLTemplate: PROJECT:PoFootball
   webGLAnalyzeBuildSize: 0
@@ -717,7 +716,7 @@ PlayerSettings:
   webEnableSubmoduleStrippingCompatibility: 0
   webProgressiveAssetLoading: 0
   scriptingDefineSymbols:
-    Android: APP_UI_EDITOR_ONLY;SENTIS_ANALYTICS_ENABLED;UNITY_MCP_READY;UNITY_MCP_DEPS_38
+    Android: APP_UI_EDITOR_ONLY;SENTIS_ANALYTICS_ENABLED;UNITY_MCP_DEPS_38
     EmbeddedLinux: UNITY_MCP_READY;UNITY_MCP_DEPS_38
     GameCoreScarlett: UNITY_MCP_READY;UNITY_MCP_DEPS_38
     GameCoreXboxOne: UNITY_MCP_READY;UNITY_MCP_DEPS_38
@@ -731,7 +730,7 @@ PlayerSettings:
     Server: UNITY_MCP_READY;UNITY_MCP_DEPS_38
     Standalone: APP_UI_EDITOR_ONLY;UNITY_MCP_READY;UNITY_MCP_DEPS_38
     VisionOS: UNITY_MCP_READY;UNITY_MCP_DEPS_38
-    WebGL: APP_UI_EDITOR_ONLY;SENTIS_ANALYTICS_ENABLED;UNITY_MCP_READY;UNITY_MCP_DEPS_38
+    WebGL: APP_UI_EDITOR_ONLY;SENTIS_ANALYTICS_ENABLED;UNITY_MCP_DEPS_38
     Windows Store Apps: UNITY_MCP_READY;UNITY_MCP_DEPS_38
     XboxOne: UNITY_MCP_READY;UNITY_MCP_DEPS_38
     iPhone: UNITY_MCP_READY;UNITY_MCP_DEPS_38

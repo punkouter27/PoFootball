@@ -168,6 +168,7 @@ namespace PoFootball.Systems
             // all must be settled before boundaries are judged against its new
             // position.
             Systems_BallEvent ballEvent = _ballSystem.Tick();
+            _penalties.JudgeLiveTick();
             _play.SetBallY(_ball.Position.y);
             _play.SetPossession(_ball.PossessingSide, _ball.Position.y, _play.ReturnOutcome);
 
@@ -241,6 +242,21 @@ namespace PoFootball.Systems
 
             if (_play.PreSnapTick < Systems_SimConstants.PRESNAP_TICKS)
             {
+                return;
+            }
+
+            // THE FOULS NOBODY'S BODY COMMITS (revision 19): an illegal formation,
+            // an illegal shift, twelve men on the field. Drawn by the discipline
+            // model, never on the human's snap or a kickoff.
+            if (_play.Kind != Systems_PlayKind.Kickoff && !_snapGate.IsHumanSnap
+                && _discipline.TryProceduralFoul(out Systems_FoulType procedural, out Systems_TeamSide fouler))
+            {
+                KillBeforeTheSnap(new Systems_Foul(
+                    procedural, fouler,
+                    fouler == Systems_TeamSide.Offense
+                        ? Systems_Formation.QUARTERBACK_SLOT_INDEX
+                        : Systems_FormationBook.SLOTS_PER_SIDE,
+                    _play.LineOfScrimmageY, 0));
                 return;
             }
 
@@ -835,7 +851,8 @@ namespace PoFootball.Systems
 
             if (carrier != null
                 && !_skill.IsHitTackleMade(
-                    carrier.Role, FatigueOf(tacklerId), carrier.Fatigue))
+                    carrier.Role, FatigueOf(tacklerId), carrier.Fatigue,
+                    TraitsOf(tacklerId), carrier.Traits))
             {
                 return;
             }
@@ -932,7 +949,8 @@ namespace PoFootball.Systems
             if (carrier != null
                 && !_skill.IsWrapUpHeld(
                     carrier.Role, tacklers, !_bodyContactInRun,
-                    FatigueOf(tacklerId), carrier.Fatigue))
+                    FatigueOf(tacklerId), carrier.Fatigue,
+                    TraitsOf(tacklerId), carrier.Traits))
             {
                 _contactRunTicks = 0;
                 _bodyContactInRun = false;
@@ -940,6 +958,18 @@ namespace PoFootball.Systems
             }
 
             CompleteTackle(tacklerId, closingSpeed);
+        }
+
+        /// <summary>The athlete in this slot; role-average if there is none.</summary>
+        private Systems_PlayerTraits TraitsOf(int slotIndex)
+        {
+            if (slotIndex < 0 || slotIndex >= Systems_PlayerRegistry.CAPACITY)
+            {
+                return default;
+            }
+
+            Systems_IPlayerHandle player = _registry.Get(slotIndex);
+            return player == null ? default : player.Traits;
         }
 
         /// <summary>Fatigue of the player in this slot; a fresh body if there is none.</summary>
@@ -1029,7 +1059,8 @@ namespace PoFootball.Systems
             // now: it is on the ground, live, and either side may fall on it. Even
             // in the carrier's own end zone, where a defender falling on it is a
             // touchdown and the carrier's side falling on it is a safety.
-            if (_fumbleModel.IsBallStripped(closingSpeed, TacklersOnCarrier(), carrier.Role))
+            if (_fumbleModel.IsBallStripped(
+                closingSpeed, TacklersOnCarrier(), carrier.Role, carrier.Traits))
             {
                 _ballSystem.Strip(carrier);
                 _contactRunTicks = 0;

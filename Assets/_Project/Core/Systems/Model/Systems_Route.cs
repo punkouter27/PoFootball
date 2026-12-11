@@ -54,5 +54,17 @@ namespace PoFootball.Models
 
         /// <summary>A yard and a half, then shallow across the formation.</summary>
         Drag = 13,
+
+        /// <summary>
+        /// Revision 19. A screen: release a few yards outside and a yard behind the
+        /// line, turn, and wait for the ball with the blockers in front.
+        /// </summary>
+        Screen = 14,
+
+        /// <summary>
+        /// Revision 19. Play action: the back runs at the quarterback as if for the
+        /// handoff until the call is made, then leaks out to the flat.
+        /// </summary>
+        Fake = 15,
     }
 }

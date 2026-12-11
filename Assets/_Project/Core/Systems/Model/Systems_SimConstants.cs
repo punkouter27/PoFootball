@@ -623,8 +623,11 @@ namespace PoFootball.Models
         /// 3.3 m and hangs for about 1.6 s — a ball that clears twenty-two shapes
         /// convincingly without floating like a punt.
         ///
-        /// This drives <see cref="Systems_BallModel.Height"/>, which nothing in the
-        /// simulation reads. Changing it cannot affect a trained policy.
+        /// SINCE REVISION 19 THIS IS ONLY THE ARC OF A PASS THROWN AT NOBODY. A pass
+        /// to a receiver is lofted to come back to hand height where he will be
+        /// (Systems_BallSystem.Throw), and its height is real: see
+        /// <see cref="PASS_REACH_HEIGHT"/>. A throwaway has no such point to be
+        /// solved for, so it keeps this ratio.
         /// </summary>
         public const float PASS_LOFT_RATIO = 0.32f;
 
@@ -1556,5 +1559,205 @@ namespace PoFootball.Models
 
         /// <summary>A converted two-point try, and what a failed one costs.</summary>
         public const float TWO_POINT_REWARD = 0.3f;
+
+        // =====================================================================
+        // Revision 19: who is doing it, under what, and how high the ball is
+        // =====================================================================
+        //
+        // Everything below changes what a throw, a catch, a tackle or a kick does,
+        // identically in training and in a played game, so it is dynamics and it is
+        // why Agent_ActionContract.CONTRACT_REVISION moved to 19. None of it changes
+        // a shape.
+
+        // --- Execution traits ---------------------------------------------------
+        /// <summary>
+        /// How far one passer's or kicker's error can sit from the league's, as a
+        /// fraction of its width: a trait of +1 groups a quarter tighter. On a
+        /// twenty-metre throw that is the difference between missing the catch
+        /// radius one time in thirty and one time in ten.
+        /// </summary>
+        public const float TRAIT_ACCURACY_SPREAD = 0.25f;
+
+        /// <summary>
+        /// How far one man's drop, muff and fumble chances can sit from the
+        /// league's. Sure hands drop three in a hundred where stone ones drop six.
+        /// </summary>
+        public const float TRAIT_HANDS_SPREAD = 0.35f;
+
+        /// <summary>
+        /// How far the tackle contest moves with the two men in it, per unit of
+        /// the difference between the tackler's trait and the carrier's.
+        /// </summary>
+        public const float TRAIT_TACKLING_SPREAD = 0.30f;
+
+        /// <summary>
+        /// How far one kicker's distance can sit from the league's: six percent of
+        /// KICKER_CARRY_YARDS is three and a half yards of range either way.
+        /// </summary>
+        public const float TRAIT_LEG_SPREAD = 0.06f;
+
+        /// <summary>
+        /// How far a defender's hands move INTERCEPTION_HOLD_CHANCE. A ball hawk
+        /// holds three in four, a linebacker with bricks for hands under half.
+        /// </summary>
+        public const float TRAIT_INTERCEPTION_SPREAD = 0.25f;
+
+        // --- Throwing under pressure ----------------------------------------------
+        /// <summary>
+        /// Distance inside which a rusher is in the passer's face, metres. At the
+        /// edge it costs nothing; with a man on him it costs
+        /// <see cref="PRESSURE_THROW_GAIN"/>.
+        /// </summary>
+        public const float PRESSURE_RADIUS = 3.5f;
+
+        /// <summary>
+        /// Share the throw error widens by with a rusher on the passer. Real
+        /// quarterbacks complete about twenty points fewer of their passes under
+        /// pressure; widening the error by three quarters is what does that to the
+        /// catch radius at ordinary depths.
+        /// </summary>
+        public const float PRESSURE_THROW_GAIN = 0.75f;
+
+        /// <summary>
+        /// Share the throw error widens by when thrown at a full run, scaled by
+        /// how fast the passer is actually moving against his own top speed.
+        /// </summary>
+        public const float MOVING_THROW_GAIN = 0.45f;
+
+        // --- The height of a pass ---------------------------------------------------
+        /// <summary>
+        /// How far above the hands that threw it a pass can still be played,
+        /// metres: an arm's reach. The ball's third axis starts at zero at the
+        /// release, so this is about 2.4 m off the turf. Above it the ball is over
+        /// everybody — which is what a lob over an underneath defender is.
+        ///
+        /// Through revision 18 the height of a pass was drawn and not read: the
+        /// ball flew at hand height the whole way, so a linebacker standing in the
+        /// lane took a forty-yard throw out of the air and a pass that missed its
+        /// man sailed on, catchable, for thirty more metres.
+        /// </summary>
+        public const float PASS_REACH_HEIGHT = 1.0f;
+
+        /// <summary>
+        /// How far below the hands a pass can still be dug out, metres. Below it
+        /// the ball is at a man's shoelaces and nobody catches it.
+        /// </summary>
+        public const float PASS_LOW_HEIGHT = -0.9f;
+
+        /// <summary>The turf, measured from the hands: where a pass that nobody played dies.</summary>
+        public const float PASS_GROUND_HEIGHT = -1.4f;
+
+        /// <summary>
+        /// Height above the hands at which a catch is a jump ball: both men are in
+        /// the air for it and it is decided by who goes up stronger rather than
+        /// who is a step nearer.
+        /// </summary>
+        public const float JUMP_BALL_HEIGHT = 0.45f;
+
+        /// <summary>
+        /// How far the break-up chance on a jump ball moves per unit of the
+        /// difference between the defender's strength-and-hands and the receiver's.
+        /// </summary>
+        public const float JUMP_BALL_TRAIT_GAIN = 0.25f;
+
+        /// <summary>
+        /// How near a pass has to come to a defensive lineman for him to get a hand
+        /// up to it, metres across the turf, while it is still inside his reach.
+        /// </summary>
+        public const float PASS_BAT_RADIUS = 0.9f;
+
+        /// <summary>
+        /// Chance he bats it down when it does. A good pass rusher bats a couple a
+        /// season; a ball passes within a hand of some lineman on a large share of
+        /// throws over the middle, so the chance per lineman per pass is small.
+        /// </summary>
+        public const float PASS_BAT_CHANCE = 0.05f;
+
+        // --- Weather ------------------------------------------------------------------
+        /// <summary>
+        /// Share of the forecast's ten-metre wind that reaches the ball inside a
+        /// stadium bowl.
+        /// </summary>
+        public const float WIND_FIELD_SHARE = 0.6f;
+
+        /// <summary>
+        /// Acceleration of a kicked ball per metre a second of wind, 1/s. A 4.3 s
+        /// punt in a stiff 8 m/s wind is carried seven metres by it.
+        /// </summary>
+        public const float WIND_KICK_DRIFT = 0.10f;
+
+        /// <summary>
+        /// The same for a placekick, which a kicker aims into the wind: what is
+        /// left is what he misjudged. A forty-yarder in that 8 m/s crosswind moves
+        /// under a metre against uprights 2.8 m either side of centre.
+        /// </summary>
+        public const float WIND_PLACEKICK_DRIFT = 0.045f;
+
+        /// <summary>
+        /// The same for a thrown ball: a spiral holds its line far better than a
+        /// kick tumbling end over end, and it is in the air a third as long.
+        /// </summary>
+        public const float WIND_PASS_DRIFT = 0.035f;
+
+        /// <summary>Share a soaked ball adds to every drop, muff and pitch going down.</summary>
+        public const float WET_DROP_GAIN = 0.6f;
+
+        /// <summary>Share a soaked ball adds to the chance a hit knocks it loose.</summary>
+        public const float WET_FUMBLE_GAIN = 0.8f;
+
+        /// <summary>Share a soaked ball adds to the width of the throw error.</summary>
+        public const float WET_THROW_GAIN = 0.25f;
+
+        /// <summary>Share of a kick's distance a waterlogged ball loses.</summary>
+        public const float WET_KICK_LOSS = 0.06f;
+
+        /// <summary>Share a wet plant foot adds to a kick's scatter.</summary>
+        public const float WET_KICK_ERROR_GAIN = 0.3f;
+
+        /// <summary>Share of top speed and of turn rate a soaked or snowed-over field takes.</summary>
+        public const float WET_TRACTION_LOSS = 0.06f;
+
+        /// <summary>Share of a kick's distance a hard, cold ball loses at the coldest.</summary>
+        public const float COLD_KICK_LOSS = 0.07f;
+
+        /// <summary>Share numb hands add to a drop at the coldest.</summary>
+        public const float COLD_DROP_GAIN = 0.2f;
+
+        /// <summary>Degrees Celsius at and above which the cold costs nothing.</summary>
+        public const float COLD_STARTS_CELSIUS = 8f;
+
+        /// <summary>Degrees Celsius at and below which it costs all of it.</summary>
+        public const float COLD_FULL_CELSIUS = -10f;
+
+        // --- More for the officials to see ----------------------------------------------
+        /// <summary>
+        /// Closing speed at which a defender's contact with a receiver past
+        /// DEFENSIVE_HOLDING_DEPTH_YARDS, before the throw, is a hit rather than
+        /// hand-fighting, m/s. Illegal contact is the jam that comes too late;
+        /// holding is the one that does not let go.
+        /// </summary>
+        public const float ILLEGAL_CONTACT_MIN_SPEED = 3.5f;
+
+        public const float ILLEGAL_CONTACT_CALL_CHANCE = 0.08f;
+
+        /// <summary>
+        /// How far past the line a lineman has to be when a forward pass is
+        /// thrown to be an ineligible man downfield, yards. The rule says one;
+        /// officials give two.
+        /// </summary>
+        public const float INELIGIBLE_DOWNFIELD_YARDS = 2.5f;
+
+        public const float INELIGIBLE_DOWNFIELD_CALL_CHANCE = 0.5f;
+
+        /// <summary>
+        /// Closing speed of a hit on a man who is neither carrying the ball nor
+        /// near it that an official calls unnecessary, m/s.
+        /// </summary>
+        public const float ROUGHNESS_MIN_SPEED = 10f;
+
+        /// <summary>How far from the ball such a hit has to be, metres: away from the play.</summary>
+        public const float ROUGHNESS_AWAY_METRES = 15f;
+
+        public const float ROUGHNESS_CALL_CHANCE = 0.03f;
     }
 }

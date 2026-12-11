@@ -150,6 +150,10 @@ namespace PoFootball.Systems
             // above and redraws every play only in training. See Systems_Roster.
             builder.Register<Systems_Roster>(Lifetime.Singleton);
 
+            // The sky the next snap is played in (revision 19). Both modes: it
+            // changes the dynamics. Who sets it differs — see Systems_IConditionsSource.
+            builder.Register<Systems_FieldConditions>(Lifetime.Singleton);
+
             // What the viewer has asked the broadcast to do, and the system that
             // records it. Both modes, because the camera view is injected in both
             // and switches itself off on the presentation budget; in training
@@ -212,6 +216,9 @@ namespace PoFootball.Systems
                 // reason — see Systems_IFumbleModel.
                 builder.Register<Systems_IFumbleModel, Systems_ProbabilisticFumbleModel>(
                     Lifetime.Singleton);
+
+                builder.Register<Systems_IConditionsSource, Systems_WeatherConditionsSource>(
+                    Lifetime.Singleton);
             }
             else
             {
@@ -231,6 +238,11 @@ namespace PoFootball.Systems
                 // can learn to avoid it rather than being taxed at random.
                 builder.Register<Systems_IFumbleModel, Systems_DeterministicFumbleModel>(
                     Lifetime.Singleton);
+
+                // A new sky every snap, and no teams: two neutral profiles.
+                builder.Register<Systems_IConditionsSource, Systems_SeededConditionsSource>(
+                    Lifetime.Singleton);
+                builder.RegisterInstance(new Systems_MatchProfiles());
             }
 
             // Registration order is execution order for IStartable and
@@ -256,8 +268,31 @@ namespace PoFootball.Systems
             bool isQbChallenge = variant == Systems_GameVariant.QbChallenge;
 
             builder.RegisterInstance(new Systems_GameModel(
-                isQbChallenge ? Systems_GameLength.QbChallenge : Systems_GameLength.Standard));
+                isQbChallenge
+                    ? Systems_GameLength.QbChallenge
+                    : variant == Systems_GameVariant.FullLength
+                        ? Systems_GameLength.Full
+                        : Systems_GameLength.Standard));
             builder.Register<Systems_BoxScore>(Lifetime.Singleton);
+
+            // The QB challenge's arcade score. Every played game, so the HUD can
+            // always inject it; only Systems_QbChallengeSystem ever feeds it.
+            builder.Register<Systems_ChallengeScoreModel>(Lifetime.Singleton);
+
+            // The two teams' characters (revision 19): from their names, so the
+            // same team is the same team every game, plus a little form on the
+            // day from the game's seed. Not in the QB challenge's favour or against
+            // it: there both are drawn the same way.
+            builder.Register(
+                resolver =>
+                {
+                    Systems_SeasonRecord record = resolver.Resolve<Systems_SeasonPersistence>().Current;
+                    return Systems_MatchProfiles.ForGame(
+                        record?.CustomHomeName ?? "HOME",
+                        record?.CustomAwayName ?? "AWAY",
+                        Systems_EpisodeSeed.Value);
+                },
+                Lifetime.Singleton);
 
             // ONE registration carrying three roles: the entry point that starts
             // the game and ticks the clock, the spot provider the director pulls
@@ -277,7 +312,9 @@ namespace PoFootball.Systems
             builder.Register<Systems_WinProbabilityModel>(Lifetime.Singleton);
             builder.RegisterEntryPoint<Systems_WinProbabilitySystem>();
 
-            // The stadium city and its sky — presentation only, nothing a policy
+            // The stadium city and its sky. Drawn by the views; since revision 19
+            // also the conditions the game is played in (Systems_WeatherConditionsSource),
+            // though still nothing a policy
             // observes (Systems_WeatherSystem). Systems_StadiumRigView and
             // Systems_WeatherView read the model; the view starts the system.
             builder.Register<Systems_WeatherModel>(Lifetime.Singleton);

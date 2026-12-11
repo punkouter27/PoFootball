@@ -386,6 +386,15 @@ namespace PoFootball.Agents
 
         public float Fatigue => _fatigue;
 
+        /// <summary>See Systems_IPlayerHandle.Traits: the athlete in this body this snap.</summary>
+        public Systems_PlayerTraits Traits => _traits;
+
+        /// <summary>See Systems_IPlayerHandle.SetFatigue. Called by the director between snaps only.</summary>
+        public void SetFatigue(float fatigue)
+        {
+            _fatigue = Mathf.Clamp01(fatigue);
+        }
+
         public bool IsCarrier => _isCarrier;
 
         /// <summary>See Systems_IPlayerHandle.CommandedVelocity. Written each live tick in OnActionReceived.</summary>
@@ -425,6 +434,12 @@ namespace PoFootball.Agents
         /// <summary>Null for an agent with no lifetime scope, who is role-average.</summary>
         private Systems_Roster _roster;
 
+        /// <summary>The sky this snap: a wet field takes some grip out of the drive force. Null without a scope.</summary>
+        private Systems_FieldConditions _conditions;
+
+        /// <summary>The two teams' characters: the scripted head coach's calls. Null without a scope.</summary>
+        private Systems_MatchProfiles _profiles;
+
         /// <summary>
         /// The formations on the field this play, with a fallback for an agent that
         /// never got a Construct.
@@ -462,8 +477,12 @@ namespace PoFootball.Agents
             Systems_SimHealthModel health,
             Systems_PenaltySystem penalties,
             Systems_ICallSheetSink callSheet,
-            Systems_HumanControlModel humanControl)
+            Systems_HumanControlModel humanControl,
+            Systems_FieldConditions conditions,
+            Systems_MatchProfiles profiles)
         {
+            _profiles = profiles;
+            _conditions = conditions;
             _humanControl = humanControl;
             _callSheet = callSheet;
             _health = health;
@@ -640,7 +659,8 @@ namespace PoFootball.Agents
         {
             _traits = traits;
             _topSpeed = Systems_RoleTable.TopSpeedOf(_role, traits);
-            _driveForce = Systems_RoleTable.DriveForceOf(_role, traits);
+            _driveForce = Systems_RoleTable.DriveForceOf(_role, traits)
+                * (_conditions == null ? 1f : _conditions.TractionScale);
             _steerTorque = Systems_RoleTable.SteerTorqueOf(_role, traits);
             _rigidbody.mass = Systems_RoleTable.MassOf(_role, traits);
         }
@@ -2036,6 +2056,15 @@ namespace PoFootball.Agents
                     discreteActions[PLAY_CALL_BRANCH] = (int)ChooseKickCall();
                 }
 
+                // THE SCRIPTED OFFENSE RUNS THE PLAYBOOK (revision 19). Until then
+                // only the human's QB challenge did: every computer snap was the same
+                // "run upfield and spread". The call is still the coach's
+                // (PlannedCall); the card is a play in the book that runs it.
+                if (_hasQuarterbackActions && _simMode == Systems_SimMode.Game)
+                {
+                    TryCallDesign();
+                }
+
 
                 return;
             }
@@ -2481,6 +2510,14 @@ namespace PoFootball.Agents
             if (route == Systems_Route.Block)
             {
                 return BlockTarget(position);
+            }
+
+            // PLAY ACTION (revision 19): to the mesh beside the quarterback as if for
+            // the ball, until the call is made — then out to the flat.
+            if (route == Systems_Route.Fake && !_play.CallIsLatched && quarterback != null)
+            {
+                float side = _routeStart.x >= 0f ? 1f : -1f;
+                return quarterback.Position + new Vector2(side * PLAY_ACTION_MESH_METRES, 0f);
             }
 
             Vector2 target = Systems_RouteBook.TargetFor(
@@ -3103,6 +3140,14 @@ namespace PoFootball.Agents
 
             Vector2 aim = LeadAim(target);
 
+            // A TOUCH PASS (revision 19): with a defender sitting in the lane
+            // underneath, a softer ball climbs over him — the arc is real now — where
+            // a bullet goes straight through his hands.
+            if (IsDefenderInTheLane(target.Position))
+            {
+                aim *= TOUCH_PASS_AIM;
+            }
+
 
             discreteActions[1] = 1;
             continuousActions[2] = aim.x;
@@ -3300,12 +3345,142 @@ namespace PoFootball.Agents
         /// The pre-snap kick-or-go, from <see cref="Agent_PlayCaller.ChooseKick"/>.
         /// None means "go for it".
         /// </summary>
+        /// <summary>
+        /// The head coach of the side this body is on this snap (revision 19). A
+        /// neutral one outside a game, where there are no teams.
+        /// </summary>
+        private Systems_TeamProfile Coach()
+        {
+            return _profiles == null || _roster == null
+                ? default
+                : _profiles.Of(_roster.TeamOf(_formationSlotIndex));
+        }
+
+        /// <summary>
+        /// Aim length of a touch pass: the slowest release the arm has
+        /// (Systems_BallSystem.ThrowSpeedFor), still pointing where the lead is.
+        /// </summary>
+        private const float TOUCH_PASS_AIM = 0.05f;
+
+        /// <summary>A throw shorter than this cannot get high enough to clear anybody.</summary>
+        private const float TOUCH_PASS_MIN_METRES = 18f;
+
+        /// <summary>Metres either side of the throwing line a defender counts as in it.</summary>
+        private const float LANE_HALF_WIDTH = 1.5f;
+
+        /// <summary>
+        /// A defender (not a lineman) standing in the middle of the throw — between a
+        /// quarter and seven tenths of the way out, within LANE_HALF_WIDTH of the line.
+        /// </summary>
+        private bool IsDefenderInTheLane(Vector2 targetPosition)
+        {
+            Vector2 origin = Position;
+            Vector2 line = targetPosition - origin;
+            float length = line.magnitude;
+
+            if (_registry == null || length < TOUCH_PASS_MIN_METRES)
+            {
+                return false;
+            }
+
+            Vector2 along = line / length;
+
+            for (int slotIndex = 0; slotIndex < Systems_PlayerRegistry.CAPACITY; slotIndex++)
+            {
+                Systems_IPlayerHandle candidate = _registry.Get(slotIndex);
+
+                if (candidate == null || candidate.Side == _side
+                    || candidate.Role == Systems_PlayerRole.DefensiveLine)
+                {
+                    continue;
+                }
+
+                Vector2 offset = candidate.Position - origin;
+                float distanceAlong = Vector2.Dot(offset, along);
+
+                if (distanceAlong < 0.25f * length || distanceAlong > 0.7f * length)
+                {
+                    continue;
+                }
+
+                float across = Mathf.Abs((offset.x * along.y) - (offset.y * along.x));
+
+                if (across <= LANE_HALF_WIDTH)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Metres beside the quarterback a play-action back fakes the mesh at.</summary>
+        private const float PLAY_ACTION_MESH_METRES = 1.2f;
+
+        /// <summary>
+        /// Before the snap, once: the design for this snap's scripted call, from the
+        /// playbook. Not on a kick, a fourth down still deciding whether to kick, a
+        /// human's down, or a snap that already has one.
+        /// </summary>
+        private void TryCallDesign()
+        {
+            if (_play.Kind != Systems_PlayKind.Scrimmage
+                || !_play.Design.IsNone
+                || _play.CallIsLatched
+                || _play.RunsOnly
+                || (_humanControl != null && _humanControl.HumanOnOffense)
+                || (_play.CanCallKick && ChooseKickCall() != Systems_PlayCall.None))
+            {
+                return;
+            }
+
+            Systems_PlayCall call = PlannedCall();
+
+            // Passes only. A designed run sets every receiver to Block, where the
+            // scripted run game has them clear the secondary out of the way, and
+            // measured on the fixed seeds it lost yards on most carries.
+            if (!call.IsPass())
+            {
+                return;
+            }
+
+            Systems_PlayDesign[] plays = Systems_Playbook.Plays;
+            int matching = 0;
+
+            for (int index = 0; index < plays.Length; index++)
+            {
+                matching += plays[index].Call == call ? 1 : 0;
+            }
+
+            if (matching == 0)
+            {
+                return;
+            }
+
+            _nextHeuristicUnit ??= NextHeuristicUnit;
+            int pick = Mathf.Min(matching - 1, (int)(_nextHeuristicUnit() * matching));
+
+            for (int index = 0; index < plays.Length; index++)
+            {
+                if (plays[index].Call != call)
+                {
+                    continue;
+                }
+
+                if (pick-- == 0)
+                {
+                    _play.SetDesign(plays[index]);
+                    return;
+                }
+            }
+        }
+
         private Systems_PlayCall ChooseKickCall()
         {
             float yardsToGoal = Systems_FieldModel.YardsToAttackingGoal(_play.LineOfScrimmageY);
 
             return Agent_PlayCaller.ChooseKick(
-                _play.Down, _play.YardsToGo, yardsToGoal, IsInFieldGoalRange());
+                _play.Down, _play.YardsToGo, yardsToGoal, IsInFieldGoalRange(), Coach());
         }
 
         /// <summary>
@@ -3348,7 +3523,8 @@ namespace PoFootball.Agents
                 _play.YardsToGo,
                 yardsToGoal,
                 IsInFieldGoalRange(),
-                _nextHeuristicUnit);
+                _nextHeuristicUnit,
+                Coach());
 
             // The deep shot is a call of its own since revision 14. Made here, on
             // the same plays IsDeepShotPlay always picked, so the scripted offense

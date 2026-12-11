@@ -208,6 +208,16 @@ namespace PoFootball.Views
         private bool _gameOver;
 
         private Label _homeScore;
+
+        /// <summary>The QB challenge's arcade score (Systems_ChallengeScoreModel), shown in place of the official one.</summary>
+        private Systems_ChallengeScoreModel _challengeScore;
+
+        private int _lastChallengeVersion = -1;
+
+        private Label _homeTag;
+        private Label _awayTag;
+
+        private bool IsChallenge => _variant == Systems_GameVariant.QbChallenge && _challengeScore != null;
         private Label _awayScore;
         private Label _quarter;
         private Label _clock;
@@ -412,8 +422,10 @@ namespace PoFootball.Views
             ISubscriber<Systems_HighlightsReadyMessage> readySubscriber,
             IPublisher<Systems_OpenHighlightsMessage> openHighlightsPublisher,
             Systems_HumanControlModel humanControl,
-            Systems_GameVariant variant)
+            Systems_GameVariant variant,
+            Systems_ChallengeScoreModel challengeScore)
         {
+            _challengeScore = challengeScore;
             _humanControl = humanControl;
             _variant = variant;
             _game = game;
@@ -591,10 +603,24 @@ namespace PoFootball.Views
                 bar, Systems_UiTheme.SPACE_S, Systems_UiTheme.SPACE_M);
 
             bar.Add(BuildTeamBlock(
-                Systems_TeamId.Home, out _homeScore, out _homePossession, out _homeTimeoutPips));
+                Systems_TeamId.Home, out _homeScore, out _homeTag, out _homePossession, out _homeTimeoutPips));
             bar.Add(BuildSituation());
             bar.Add(BuildTeamBlock(
-                Systems_TeamId.Away, out _awayScore, out _awayPossession, out _awayTimeoutPips));
+                Systems_TeamId.Away, out _awayScore, out _awayTag, out _awayPossession, out _awayTimeoutPips));
+
+            // THE DRILL'S SCOREBUG. The official score would only ever count the
+            // player's touchdowns, and the other side never has the ball: the left
+            // block is his arcade points, the right his streak multiplier, and
+            // neither has timeouts to show.
+            if (IsChallenge)
+            {
+                _homeTag.text = "PTS";
+                _awayTag.text = "STREAK";
+                _awayTag.style.color = Systems_UiTheme.Accent;
+                HideAll(_homeTimeoutPips);
+                HideAll(_awayTimeoutPips);
+            }
+
             return bar;
         }
 
@@ -753,9 +779,23 @@ namespace PoFootball.Views
             _callChip.style.visibility = Visibility.Visible;
         }
 
+        private static void HideAll(VisualElement[] elements)
+        {
+            if (elements == null)
+            {
+                return;
+            }
+
+            foreach (VisualElement element in elements)
+            {
+                element.style.display = DisplayStyle.None;
+            }
+        }
+
         private static VisualElement BuildTeamBlock(
             Systems_TeamId team,
             out Label scoreLabel,
+            out Label tagLabel,
             out VisualElement possessionDot,
             out VisualElement[] timeoutPips)
         {
@@ -794,6 +834,7 @@ namespace PoFootball.Views
                 Systems_DisplayText.TeamTag(team), Systems_UiTheme.TEXT_BODY,
                 Systems_UiTheme.ColorOf(team), FontStyle.Bold);
             name.style.letterSpacing = 2f;
+            tagLabel = name;
 
             nameRow.Add(possessionDot);
             nameRow.Add(name);
@@ -1138,7 +1179,8 @@ namespace PoFootball.Views
         {
             if (IsHumanPointer)
             {
-                HumanPointer(evt.position, false);
+                // A finger on the glass, or the left button held: a drag.
+                HumanPointer(evt.position, false, (evt.pressedButtons & 1) != 0);
                 return;
             }
 
@@ -1177,6 +1219,8 @@ namespace PoFootball.Views
         {
             if (IsHumanPointer)
             {
+                _humanControl.Release();
+
                 // A lifted finger is not hovering over anybody; a mouse still is.
                 if (evt.pointerType == UnityEngine.UIElements.PointerType.touch)
                 {
@@ -2024,11 +2068,12 @@ namespace PoFootball.Views
             }
 
             _hasHumanPointer = false;
+            _humanControl.Release();
             _humanControl.ClearPointer();
         }
 
         /// <summary>A press or a move on the field, as the human quarterback's pointer.</summary>
-        private void HumanPointer(Vector2 panelPosition, bool pressed)
+        private void HumanPointer(Vector2 panelPosition, bool pressed, bool held = false)
         {
             _humanPointerPanel = panelPosition;
             _hasHumanPointer = true;
@@ -2043,6 +2088,10 @@ namespace PoFootball.Views
                 // A finger's clock, not the simulation's: the double-tap window
                 // must not shrink at 8x (Systems_HumanControlModel.Tap).
                 _humanControl.Tap(world, Time.unscaledTime);
+            }
+            else if (held)
+            {
+                _humanControl.Drag(world);
             }
             else
             {
@@ -2079,6 +2128,46 @@ namespace PoFootball.Views
         }
 
         /// <summary>
+        /// The drill's scorebug and the award under the play's banner. Keyed on
+        /// the model's Version, so it does not matter which of this view and
+        /// Systems_QbChallengeSystem heard the resolved down first: both have, by
+        /// the frame this runs in.
+        /// </summary>
+        private void RefreshChallengeScore(bool force)
+        {
+            int version = _challengeScore.Version;
+
+            if (!force && version == _lastChallengeVersion)
+            {
+                return;
+            }
+
+            _lastChallengeVersion = version;
+            _homeScore.text = _challengeScore.Points.ToString();
+            _awayScore.text = $"x{_challengeScore.Multiplier:0.#}";
+
+            if (force)
+            {
+                return;
+            }
+
+            if (_challengeScore.LastAward != 0)
+            {
+                Systems_UiTheme.Pulse(_homeScore);
+                Systems_UiMotion.PulseScale(_homeScore, 1.18f);
+            }
+
+            Systems_UiMotion.PulseScale(_awayScore, 1.12f);
+
+            if (_bannerDetail != null && !string.IsNullOrEmpty(_challengeScore.LastLabel))
+            {
+                _bannerDetail.text = string.IsNullOrEmpty(_bannerDetail.text)
+                    ? _challengeScore.LastLabel
+                    : _bannerDetail.text + "\n" + _challengeScore.LastLabel;
+            }
+        }
+
+        /// <summary>
         /// Updates the parts of the scoreboard that change on a play boundary.
         /// Guarded on the values themselves so the common frame does no work at all.
         /// </summary>
@@ -2087,7 +2176,11 @@ namespace PoFootball.Views
             // Pulsed only when the value actually moved, never on the forced build.
             // A HUD that animated everything on the opening frame would spend the
             // kickoff drawing attention to numbers nobody has read yet.
-            if (force || _game.HomeScore != _lastHomeScore)
+            if (IsChallenge)
+            {
+                RefreshChallengeScore(force);
+            }
+            else if (force || _game.HomeScore != _lastHomeScore)
             {
                 _lastHomeScore = _game.HomeScore;
                 _homeScore.text = _lastHomeScore.ToString();
@@ -2099,7 +2192,7 @@ namespace PoFootball.Views
                 }
             }
 
-            if (force || _game.AwayScore != _lastAwayScore)
+            if (!IsChallenge && (force || _game.AwayScore != _lastAwayScore))
             {
                 _lastAwayScore = _game.AwayScore;
                 _awayScore.text = _lastAwayScore.ToString();
@@ -2129,13 +2222,13 @@ namespace PoFootball.Views
                 _quarter.text = Systems_DisplayText.QuarterLabel(period);
             }
 
-            if (force || _game.HomeTimeouts != _lastHomeTimeouts)
+            if (!IsChallenge && (force || _game.HomeTimeouts != _lastHomeTimeouts))
             {
                 _lastHomeTimeouts = _game.HomeTimeouts;
                 RefreshTimeoutPips(_homeTimeoutPips, _lastHomeTimeouts);
             }
 
-            if (force || _game.AwayTimeouts != _lastAwayTimeouts)
+            if (!IsChallenge && (force || _game.AwayTimeouts != _lastAwayTimeouts))
             {
                 _lastAwayTimeouts = _game.AwayTimeouts;
                 RefreshTimeoutPips(_awayTimeoutPips, _lastAwayTimeouts);
@@ -2393,16 +2486,16 @@ namespace PoFootball.Views
                 ? "TIE GAME"
                 : $"{Systems_DisplayText.TeamName(message.Winner)} WINS";
 
-            // The QB challenge is scored on the human's own points, against his
-            // best: the margin is the computer's business.
-            if (_variant == Systems_GameVariant.QbChallenge)
+            // The QB challenge is scored on the drill's arcade points, against his
+            // best: there is no margin, the other side never had the ball.
+            if (IsChallenge)
             {
-                int points = _game.ScoreOf(Systems_QbChallengeSystem.HUMAN_TEAM);
+                int points = _challengeScore.Points;
                 int previousBest = Systems_GameSettings.RecordQbChallengeScore(points);
 
                 _finalHeadline.text = points > previousBest
-                    ? $"YOU SCORED {points} · NEW BEST"
-                    : $"YOU SCORED {points} · BEST {previousBest}";
+                    ? $"{points} PTS · NEW BEST"
+                    : $"{points} PTS · BEST {previousBest}";
             }
 
             // Frozen once, here, and used twice: the card on this overlay, and the

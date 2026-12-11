@@ -53,6 +53,9 @@ namespace PoFootball.Systems
         private readonly bool[] _contactJudged = new bool[PAIRS];
         private readonly bool[] _backJudged = new bool[PAIRS];
 
+        /// <summary>This snap's pass has been looked at for a lineman downfield.</summary>
+        private bool _downfieldJudged;
+
         public Systems_PenaltySystem(
             Systems_PlayModel play, Systems_BallModel ball, Systems_PlayerRegistry registry)
         {
@@ -75,6 +78,8 @@ namespace PoFootball.Systems
                 _contactJudged[pair] = false;
                 _backJudged[pair] = false;
             }
+
+            _downfieldJudged = false;
         }
 
         // =====================================================================
@@ -207,7 +212,133 @@ namespace PoFootball.Systems
                 return;
             }
 
+            if (TryIllegalContact(pair, offense, defense, closingSpeed))
+            {
+                return;
+            }
+
+            if (TryUnnecessaryRoughness(pair, offense, defense, closingSpeed))
+            {
+                return;
+            }
+
             TryBlockInTheBack(pair, offense, defense, closingSpeed);
+        }
+
+        /// <summary>
+        /// ILLEGAL CONTACT (revision 19): a defender hits a receiver more than five
+        /// yards downfield before the ball is thrown. The jam inside five is legal;
+        /// grabbing and riding him is defensive holding (JudgeHolding).
+        /// </summary>
+        private bool TryIllegalContact(
+            int pair, Systems_IPlayerHandle receiver, Systems_IPlayerHandle defender,
+            float closingSpeed)
+        {
+            bool beforeTheThrow = !_play.ForwardPassThrown
+                && _ball.IsHeld
+                && _ball.CarrierId == Systems_Formation.QUARTERBACK_SLOT_INDEX;
+            float depth = _play.LineOfScrimmageY
+                + (Systems_SimConstants.DEFENSIVE_HOLDING_DEPTH_YARDS * Systems_FieldModel.YARD);
+
+            if (!beforeTheThrow
+                || _play.Kind != Systems_PlayKind.Scrimmage
+                || !receiver.Role.IsEligibleReceiver()
+                || defender.Role == Systems_PlayerRole.DefensiveLine
+                || receiver.Position.y <= depth
+                || closingSpeed < Systems_SimConstants.ILLEGAL_CONTACT_MIN_SPEED)
+            {
+                return false;
+            }
+
+            // The defender has to be the one driving into the receiver: a receiver
+            // blocking a corner is not the corner's foul.
+            Vector2 receiverToDefender = (defender.Position - receiver.Position).normalized;
+            float receiverDrive = Vector2.Dot(receiver.Velocity, receiverToDefender);
+            float defenderDrive = Vector2.Dot(defender.Velocity, -receiverToDefender);
+
+            if (defenderDrive <= receiverDrive)
+            {
+                return false;
+            }
+
+            _contactJudged[pair] = true;
+
+            Flag(Systems_SimConstants.ILLEGAL_CONTACT_CALL_CHANCE,
+                Systems_FoulType.IllegalContact, Systems_TeamSide.Defense,
+                defender.Id, _play.LineOfScrimmageY);
+
+            return true;
+        }
+
+        /// <summary>
+        /// UNNECESSARY ROUGHNESS (revision 19): a full-speed hit on a man nowhere
+        /// near the ball, neither of them carrying it. The man who drove into the
+        /// other is the one flagged.
+        /// </summary>
+        private bool TryUnnecessaryRoughness(
+            int pair, Systems_IPlayerHandle offense, Systems_IPlayerHandle defense,
+            float closingSpeed)
+        {
+            float away = Systems_SimConstants.ROUGHNESS_AWAY_METRES;
+
+            if (closingSpeed < Systems_SimConstants.ROUGHNESS_MIN_SPEED
+                || offense.IsCarrier || defense.IsCarrier
+                || Vector2.Distance(offense.Position, _ball.Position) < away
+                || Vector2.Distance(defense.Position, _ball.Position) < away)
+            {
+                return false;
+            }
+
+            _contactJudged[pair] = true;
+
+            Vector2 offenseToDefense = (defense.Position - offense.Position).normalized;
+            float offenseDrive = Vector2.Dot(offense.Velocity, offenseToDefense);
+            float defenseDrive = Vector2.Dot(defense.Velocity, -offenseToDefense);
+
+            Systems_IPlayerHandle fouler = offenseDrive > defenseDrive ? offense : defense;
+
+            Flag(Systems_SimConstants.ROUGHNESS_CALL_CHANCE,
+                Systems_FoulType.UnnecessaryRoughness, fouler.Side,
+                fouler.Id, _play.LineOfScrimmageY);
+
+            return true;
+        }
+
+        /// <summary>
+        /// INELIGIBLE MAN DOWNFIELD (revision 19), once per snap: the first tick a
+        /// forward pass is past the line of scrimmage, an offensive lineman more
+        /// than INELIGIBLE_DOWNFIELD_YARDS past it has been blocking for a run
+        /// that is not happening. Called by the referee every live tick.
+        /// </summary>
+        public void JudgeLiveTick()
+        {
+            if (_downfieldJudged
+                || !_ball.IsInFlight
+                || _ball.PassKind != Systems_PassKind.Forward
+                || _ball.Position.y <= _play.LineOfScrimmageY)
+            {
+                return;
+            }
+
+            _downfieldJudged = true;
+
+            float limit = _play.LineOfScrimmageY
+                + (Systems_SimConstants.INELIGIBLE_DOWNFIELD_YARDS * Systems_FieldModel.YARD);
+
+            for (int slotIndex = 0; slotIndex < SIDE; slotIndex++)
+            {
+                Systems_IPlayerHandle player = _registry.Get(slotIndex);
+
+                if (player != null
+                    && player.Role == Systems_PlayerRole.OffensiveLine
+                    && player.Position.y > limit)
+                {
+                    Flag(Systems_SimConstants.INELIGIBLE_DOWNFIELD_CALL_CHANCE,
+                        Systems_FoulType.IneligibleDownfield, Systems_TeamSide.Offense,
+                        player.Id, _play.LineOfScrimmageY);
+                    return;
+                }
+            }
         }
 
         /// <summary>

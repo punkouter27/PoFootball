@@ -71,6 +71,18 @@ namespace PoFootball.Systems
         /// </summary>
         private float _closestReceiverApproach = float.PositiveInfinity;
 
+        /// <summary>The sky this snap: the wind on a ball in the air. Null outside a scope: calm.</summary>
+        private readonly Systems_FieldConditions _conditions;
+
+        /// <summary>This pass has had its one chance of being batted at the line.</summary>
+        private bool _batRolled;
+
+        /// <summary>
+        /// Speed, m/s, at which a quarterback counts as throwing on the run at full
+        /// tilt for the throw error (Systems_SimConstants.MOVING_THROW_GAIN).
+        /// </summary>
+        private const float THROW_ON_THE_RUN_SPEED = 6f;
+
         public Systems_BallSystem(
             Systems_BallModel ball,
             Systems_PlayModel play,
@@ -87,7 +99,6 @@ namespace PoFootball.Systems
         /// throws goes to the receiver he clicked. Null, or disabled, everywhere
         /// else — and then nothing below changes.
         /// </summary>
-        [VContainer.Inject]
         public Systems_BallSystem(
             Systems_BallModel ball,
             Systems_PlayModel play,
@@ -96,7 +107,23 @@ namespace PoFootball.Systems
             IPublisher<Systems_PassThrownMessage> thrownPublisher,
             IPublisher<Systems_PassCaughtMessage> caughtPublisher,
             Systems_HumanControlModel humanControl)
+            : this(ball, play, registry, skill, thrownPublisher, caughtPublisher, humanControl, null)
         {
+        }
+
+        /// <summary>With the sky (revision 19): the wind on a ball in the air.</summary>
+        [VContainer.Inject]
+        public Systems_BallSystem(
+            Systems_BallModel ball,
+            Systems_PlayModel play,
+            Systems_PlayerRegistry registry,
+            Systems_ISkillModel skill,
+            IPublisher<Systems_PassThrownMessage> thrownPublisher,
+            IPublisher<Systems_PassCaughtMessage> caughtPublisher,
+            Systems_HumanControlModel humanControl,
+            Systems_FieldConditions conditions)
+        {
+            _conditions = conditions;
             _humanControl = humanControl;
             _ball = ball;
             _play = play;
@@ -195,6 +222,16 @@ namespace PoFootball.Systems
             _ball.AdvanceFlight(Time.fixedDeltaTime);
             TrackReceiverApproach();
 
+            // A HAND UP AT THE LINE (revision 19). A defensive lineman the ball
+            // passes within reach of gets one chance at it. Batted is incomplete,
+            // never grounding: the passer threw it at somebody.
+            if (IsBattedAtTheLine())
+            {
+                _ball.MarkIncomplete();
+                return new Systems_BallEvent(
+                    Systems_PlayOutcome.Incompletion, _ball.Position, Systems_TeamSide.Offense);
+            }
+
             Systems_IPlayerHandle catcher = FindCatcher();
 
             if (catcher != null)
@@ -254,6 +291,12 @@ namespace PoFootball.Systems
 
             // A pass to a spot nobody was under: on the turf where it came down.
             if (_ball.HasLandingSpot && _ball.FlightTicks >= _ball.LandingTicks)
+            {
+                return EndIncompletion();
+            }
+
+            // Any other pass nobody met: on the turf once it gets there (revision 19).
+            if (!_ball.HasLandingSpot && _ball.ArcHeight <= Systems_SimConstants.PASS_GROUND_HEIGHT)
             {
                 return EndIncompletion();
             }
@@ -351,20 +394,73 @@ namespace PoFootball.Systems
                 // of thirteen played throws were picked off, most with two and a
                 // half metres of separation at the release — football's open
                 // receiver, priced as a turnover.
-                return _humanPass
-                    ? _skill.IsInterceptionHeld(QB_CHALLENGE_INTERCEPTION_HOLD_CHANCE)
-                    : _skill.IsInterceptionHeld();
+                return _skill.IsInterceptionHeld(
+                    _humanPass
+                        ? QB_CHALLENGE_INTERCEPTION_HOLD_CHANCE
+                        : Systems_SimConstants.INTERCEPTION_HOLD_CHANCE,
+                    catcher.Traits);
             }
 
-            float coverageMetres = Mathf.Sqrt(NearestCoverageSquared());
+            float coverageMetres = Mathf.Sqrt(NearestCoverageSquared(out Systems_IPlayerHandle defender));
 
             if (coverageMetres <= Systems_SimConstants.PASS_BREAKUP_RADIUS
-                && _skill.IsPassBrokenUp(coverageMetres))
+                && _skill.IsPassBrokenUp(coverageMetres, ContestScale(catcher, defender)))
             {
                 return false;
             }
 
-            return _skill.IsCatchHeld(airMetres, catcher.Fatigue);
+            return _skill.IsCatchHeld(airMetres, catcher.Fatigue, catcher.Traits);
+        }
+
+        /// <summary>
+        /// A JUMP BALL (revision 19): a ball met high, over the receiver's head, is
+        /// a contest of hands and bodies, and the better man at it wins more of
+        /// them. Below JUMP_BALL_HEIGHT it is the ordinary break-up.
+        /// </summary>
+        private float ContestScale(Systems_IPlayerHandle catcher, Systems_IPlayerHandle defender)
+        {
+            if (defender == null || _ball.HasLandingSpot
+                || _ball.ArcHeight < Systems_SimConstants.JUMP_BALL_HEIGHT)
+            {
+                return 1f;
+            }
+
+            Systems_PlayerTraits mine = catcher.Traits;
+            Systems_PlayerTraits his = defender.Traits;
+            float edge = 0.5f * ((his.Hands + his.Strength) - (mine.Hands + mine.Strength));
+
+            return Mathf.Max(0.2f, 1f + (edge * Systems_SimConstants.JUMP_BALL_TRAIT_GAIN));
+        }
+
+        /// <summary>
+        /// One roll per pass, the first tick a defensive lineman is within
+        /// PASS_BAT_RADIUS of a ball low enough for his hands.
+        /// </summary>
+        private bool IsBattedAtTheLine()
+        {
+            if (_batRolled || _ball.HasLandingSpot
+                || _ball.ArcHeight > Systems_SimConstants.PASS_REACH_HEIGHT
+                || Vector2.Distance(_ball.Position, _ball.ThrowOrigin) < 1f)
+            {
+                return false;
+            }
+
+            float radiusSquared = Systems_SimConstants.PASS_BAT_RADIUS * Systems_SimConstants.PASS_BAT_RADIUS;
+
+            for (int slotIndex = 0; slotIndex < Systems_PlayerRegistry.CAPACITY; slotIndex++)
+            {
+                Systems_IPlayerHandle candidate = _registry.Get(slotIndex);
+
+                if (candidate != null
+                    && candidate.Role == Systems_PlayerRole.DefensiveLine
+                    && (candidate.Position - _ball.Position).sqrMagnitude <= radiusSquared)
+                {
+                    _batRolled = true;
+                    return _skill.IsPassBatted();
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -372,9 +468,10 @@ namespace PoFootball.Systems
         /// it — anyone but the defensive line, as in FindCatcher. Infinity when
         /// there is none.
         /// </summary>
-        private float NearestCoverageSquared()
+        private float NearestCoverageSquared(out Systems_IPlayerHandle nearest)
         {
             float nearestSquared = float.PositiveInfinity;
+            nearest = null;
 
             for (int slotIndex = 0; slotIndex < Systems_PlayerRegistry.CAPACITY; slotIndex++)
             {
@@ -392,6 +489,7 @@ namespace PoFootball.Systems
                 if (distanceSquared < nearestSquared)
                 {
                     nearestSquared = distanceSquared;
+                    nearest = candidate;
                 }
             }
 
@@ -444,6 +542,19 @@ namespace PoFootball.Systems
             // passer and the spot: nobody reaches it until it comes down, and then
             // whoever is under it, either side, makes the play.
             if (_ball.HasLandingSpot && _ball.Height > SPOT_PASS_CATCH_HEIGHT)
+            {
+                return null;
+            }
+
+            // EVERY OTHER PASS HAS A HEIGHT TOO (revision 19). Until then it was
+            // drawn but never asked, so a deep ball could be picked off by a
+            // linebacker it was sailing ten feet over. Nobody reaches it above
+            // PASS_REACH_HEIGHT (a jump included) or scoops it off his shoelaces
+            // below PASS_LOW_HEIGHT: the touch pass over the underneath defender is
+            // a real throw now, and a bullet into a crowd a real risk.
+            if (!_ball.HasLandingSpot
+                && (_ball.ArcHeight > Systems_SimConstants.PASS_REACH_HEIGHT
+                    || _ball.ArcHeight < Systems_SimConstants.PASS_LOW_HEIGHT))
             {
                 return null;
             }
@@ -523,10 +634,14 @@ namespace PoFootball.Systems
             bool throwaway = target == null
                 || offRay > Systems_SimConstants.THROWAWAY_OFF_RAY_METRES;
 
+            // A throwaway keeps the old loft: a ball thrown at nobody.
+            float verticalSpeed = speed * Systems_SimConstants.PASS_LOFT_RATIO;
+
             if (throwaway)
             {
                 direction = aim.sqrMagnitude < 1e-4f ? Vector2.up : aim.normalized;
                 speed = Systems_SimConstants.PASS_SPEED_MAX;
+                verticalSpeed = speed * Systems_SimConstants.PASS_LOFT_RATIO;
                 target = null;
             }
             else
@@ -545,12 +660,26 @@ namespace PoFootball.Systems
                 float throwMetres = Vector2.Distance(
                     thrower.Position, LeadPoint(thrower.Position, target, speed));
 
+                // AND MISSES BY MORE WITH A MAN IN HIS FACE, OR ON THE RUN
+                // (revision 19), and by less if he is a better passer.
                 direction = Rotate(
-                    direction, _skill.ThrowErrorRadians(throwMetres, thrower.Fatigue));
+                    direction, _skill.ThrowErrorRadians(
+                        throwMetres, thrower.Fatigue, thrower.Traits,
+                        PressureOn(thrower), MovingShare(thrower)));
+
+                // THE ARC IS THE THROW (revision 19): the climb that brings the
+                // ball back to hand height at the lead point. A hard throw is a
+                // flat bullet; a soft one is a lob over whoever is underneath.
+                float flightSeconds = throwMetres / Mathf.Max(1f, speed);
+                verticalSpeed = 0.5f * Systems_SimConstants.PASS_GRAVITY * flightSeconds;
             }
 
             thrower.SetCarrier(false);
-            _ball.Throw(thrower.Id, thrower.Position, direction * speed, Systems_PassKind.Forward);
+            _ball.Throw(
+                thrower.Id, thrower.Position, direction * speed, Systems_PassKind.Forward,
+                verticalSpeed);
+            _ball.SetDrift(_conditions == null ? Vector2.zero : _conditions.PassDrift);
+            _batRolled = false;
             _play.MarkForwardPass();
             _closestReceiverApproach = float.PositiveInfinity;
 
@@ -585,7 +714,8 @@ namespace PoFootball.Systems
                 Systems_SimConstants.PASS_SPEED_MIN,
                 Systems_SimConstants.PASS_SPEED_MAX);
 
-            direction = Rotate(direction, _skill.ThrowErrorRadians(metres, thrower.Fatigue));
+            direction = Rotate(direction, _skill.ThrowErrorRadians(
+                metres, thrower.Fatigue, thrower.Traits, PressureOn(thrower), MovingShare(thrower)));
 
             float flightSeconds = metres / speed;
             int landingTicks = Mathf.Max(1, Mathf.RoundToInt(flightSeconds / Time.fixedDeltaTime));
@@ -595,6 +725,7 @@ namespace PoFootball.Systems
             thrower.SetCarrier(false);
             _ball.ThrowToSpot(
                 thrower.Id, thrower.Position, direction * speed, verticalSpeed, landing, landingTicks);
+            _batRolled = true;
             _play.MarkForwardPass();
             _closestReceiverApproach = float.PositiveInfinity;
             _humanPass = true;
@@ -996,7 +1127,7 @@ namespace PoFootball.Systems
                 return;
             }
 
-            Systems_KickDraw draw = _skill.DrawKick(kind, _play.IsOnsideKick);
+            Systems_KickDraw draw = _skill.DrawKick(kind, _play.IsOnsideKick, kicker.Traits);
 
             if (kind.IsPlaceKick())
             {
@@ -1013,6 +1144,7 @@ namespace PoFootball.Systems
                     / carrySeconds;
 
                 _ball.Kick(kicker.Id, origin, line * speed, vertical, Systems_TeamSide.Offense);
+                _ball.SetDrift(_conditions == null ? Vector2.zero : _conditions.KickDrift(true));
                 return;
             }
 
@@ -1025,6 +1157,39 @@ namespace PoFootball.Systems
 
             _ball.Kick(
                 kicker.Id, origin, direction * (metres / hang), upward, Systems_TeamSide.Offense);
+
+            // An onside kick is along the ground: the wind has nothing to hold.
+            if (!_play.IsOnsideKick)
+            {
+                _ball.SetDrift(_conditions == null ? Vector2.zero : _conditions.KickDrift(false));
+            }
+        }
+
+        /// <summary>
+        /// How hard the passer is pressed: 1 with a defender on him, 0 with none
+        /// inside PRESSURE_RADIUS (revision 19).
+        /// </summary>
+        private float PressureOn(Systems_IPlayerHandle thrower)
+        {
+            float nearest = float.PositiveInfinity;
+
+            for (int slotIndex = 0; slotIndex < Systems_PlayerRegistry.CAPACITY; slotIndex++)
+            {
+                Systems_IPlayerHandle candidate = _registry.Get(slotIndex);
+
+                if (candidate != null && candidate.Side == Systems_TeamSide.Defense)
+                {
+                    nearest = Mathf.Min(nearest, Vector2.Distance(candidate.Position, thrower.Position));
+                }
+            }
+
+            return 1f - Mathf.Clamp01(nearest / Systems_SimConstants.PRESSURE_RADIUS);
+        }
+
+        /// <summary>The passer's speed at the release as a share of a full sprint.</summary>
+        private static float MovingShare(Systems_IPlayerHandle thrower)
+        {
+            return Mathf.Clamp01(thrower.Velocity.magnitude / THROW_ON_THE_RUN_SPEED);
         }
 
         /// <summary>Any rusher at the spot just in front of the kicker as the ball leaves the foot.</summary>
@@ -1151,7 +1316,7 @@ namespace PoFootball.Systems
                 float coverMetres = NearestOpponentDistance(fielder);
                 bool pressured = coverMetres <= Systems_SimConstants.FAIR_CATCH_PRESSURE_METRES * 0.5f;
 
-                if (_skill.IsKickMuffed(pressured))
+                if (_skill.IsKickMuffed(pressured, fielder.Traits))
                 {
                     return Deflect(_ball.Position);
                 }

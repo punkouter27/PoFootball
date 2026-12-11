@@ -77,6 +77,24 @@ namespace PoFootball.EditorTools
             + @"\| TD/drive ([\d.]+) \| scrimmage plays (\d+)"
             + @"(?: \| rush yd/carry (-?[\d.]+|n/a) \| first downs (\d+) \| completion ([\d.]+|n/a))?");
 
+        /// <summary>
+        /// Revision 19's second line, logged just BEFORE the one above: held until
+        /// that one arrives and then filed with it.
+        /// </summary>
+        private static readonly Regex RealismLine2 = new Regex(
+            @"\[PoFootball\] REALISM2 sack rate ([\d.]+|n/a) \| int rate ([\d.]+|n/a) "
+            + @"\| 3rd down ([\d.]+|n/a) \| explosive ([\d.]+|n/a) \| flags/play ([\d.]+|n/a) "
+            + @"\| turnovers/drive ([\d.]+|n/a) \| net punt (-?[\d.]+|n/a) \| fg ([\d.]+|n/a)");
+
+        private const string KEY_PENDING_LINE2 = "PoFootball.Realism.PendingLine2";
+
+        /// <summary>The JSON keys of RealismLine2's groups, in order.</summary>
+        private static readonly string[] Line2Keys =
+        {
+            "sack_rate", "interception_rate", "third_down_rate", "explosive_rate",
+            "penalties_per_play", "turnovers_per_drive", "net_punt_yards", "field_goal_rate",
+        };
+
         static Editor_RealismEval()
         {
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
@@ -205,12 +223,30 @@ namespace PoFootball.EditorTools
                 return;
             }
 
+            Match second = RealismLine2.Match(condition);
+
+            if (second.Success)
+            {
+                string[] values = new string[Line2Keys.Length];
+
+                for (int index = 0; index < values.Length; index++)
+                {
+                    values[index] = OrMissing(second.Groups[index + 1]);
+                }
+
+                SessionState.SetString(KEY_PENDING_LINE2, string.Join(",", values));
+                return;
+            }
+
             Match match = RealismLine.Match(condition);
 
             if (!match.Success)
             {
                 return;
             }
+
+            string line2 = SessionState.GetString(KEY_PENDING_LINE2, string.Empty);
+            SessionState.EraseString(KEY_PENDING_LINE2);
 
             int played = GAMES - SessionState.GetInt(KEY_REMAINING, 0);
 
@@ -228,6 +264,11 @@ namespace PoFootball.EditorTools
                 // drawn instead, and recording SEEDS[played] would have filed it
                 // silently under the wrong one.
                 Systems_EpisodeSeed.Value.ToString(CultureInfo.InvariantCulture));
+
+            if (line2.Length > 0)
+            {
+                game += "," + line2;
+            }
 
             if (Systems_EpisodeSeed.Value != SEEDS[Math.Min(played, GAMES - 1)])
             {
@@ -371,8 +412,14 @@ namespace PoFootball.EditorTools
                     .Append($"\"rush_yards_per_carry\": {fields[4]}, ")
                     .Append($"\"first_downs\": {fields[5]}, ")
                     .Append($"\"completion_rate\": {fields[6]}, ")
-                    .Append($"\"seed\": {fields[7]}")
-                    .Append(gameIndex < games.Length - 1 ? "},\n" : "}\n");
+                    .Append($"\"seed\": {fields[7]}");
+
+                for (int index = 0; index < Line2Keys.Length && 8 + index < fields.Length; index++)
+                {
+                    json.Append($", \"{Line2Keys[index]}\": {fields[8 + index]}");
+                }
+
+                json.Append(gameIndex < games.Length - 1 ? "},\n" : "}\n");
             }
 
             json.Append("  ]\n}\n");

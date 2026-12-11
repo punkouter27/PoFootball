@@ -49,6 +49,18 @@ namespace PoFootball.Models
         /// </summary>
         public const float HOVER_RADIUS_METRES = 1.2f;
 
+        /// <summary>
+        /// How near a tap must be to a receiver downfield to throw to him. Far
+        /// wider than HOVER_RADIUS_METRES: a man running a route is a moving
+        /// target under a fingertip on a portrait phone, and a tap that misses him
+        /// by a body's width should still find him. Only men AHEAD of the passer
+        /// are candidates, so the drop-back taps behind him are untouched.
+        /// </summary>
+        public const float PASS_TARGET_RADIUS_METRES = 3f;
+
+        /// <summary>A held finger this far from where it went down is a drag: the carrier follows it.</summary>
+        public const float DRAG_START_METRES = 1.5f;
+
         /// <summary>Two taps this close in real time make a double tap, seconds.</summary>
         public const float DOUBLE_TAP_SECONDS = 0.35f;
 
@@ -109,6 +121,9 @@ namespace PoFootball.Models
         public void Tap(Vector2 world, float realSeconds)
         {
             SetPointer(world);
+            _pressWorld = world;
+            _isPressed = true;
+            _isDragging = false;
 
             bool isDouble = realSeconds - _lastTapTime <= DOUBLE_TAP_SECONDS
                 && (world - _lastTapWorld).sqrMagnitude <= DOUBLE_TAP_METRES * DOUBLE_TAP_METRES;
@@ -126,6 +141,57 @@ namespace PoFootball.Models
             _lastTapTime = realSeconds;
             _lastTapWorld = world;
         }
+
+        /// <summary>
+        /// The pressed finger (or held mouse button) moved. Past DRAG_START_METRES
+        /// from where it went down it is a drag, and from then until it lifts the
+        /// carrier runs toward it (TakeDrag) — the portrait phone's joystick. A
+        /// drag is never half of a double tap.
+        /// </summary>
+        public void Drag(Vector2 world)
+        {
+            SetPointer(world);
+
+            if (!_isPressed)
+            {
+                return;
+            }
+
+            if (!_isDragging
+                && (world - _pressWorld).sqrMagnitude < DRAG_START_METRES * DRAG_START_METRES)
+            {
+                return;
+            }
+
+            _isDragging = true;
+            HasDrag = true;
+            DragWorld = world;
+            ForgetTap();
+        }
+
+        /// <summary>The finger lifted: no drag until the next press.</summary>
+        public void Release()
+        {
+            _isPressed = false;
+            _isDragging = false;
+        }
+
+        public bool HasDrag { get; private set; }
+
+        public Vector2 DragWorld { get; private set; }
+
+        /// <summary>Where the held finger is now, consumed: false when it is not dragging.</summary>
+        public bool TakeDrag(out Vector2 world)
+        {
+            world = DragWorld;
+            bool has = HasDrag;
+            HasDrag = false;
+            return has;
+        }
+
+        private Vector2 _pressWorld;
+        private bool _isPressed;
+        private bool _isDragging;
 
         /// <summary>A single tap now, never half of a double one (tests and harnesses).</summary>
         public void Click(Vector2 world)

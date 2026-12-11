@@ -68,6 +68,30 @@ namespace PoFootball.Systems
             YardsToGo = yardsToGo;
             Kind = kind;
             OnsideKick = onsideKick;
+            Offense = Systems_TeamId.Home;
+        }
+
+        private Systems_PlaySituation(in Systems_PlaySituation situation, Systems_TeamId offense)
+        {
+            RunsOnly = situation.RunsOnly;
+            LineOfScrimmageY = situation.LineOfScrimmageY;
+            Down = situation.Down;
+            YardsToGo = situation.YardsToGo;
+            Kind = situation.Kind;
+            OnsideKick = situation.OnsideKick;
+            Offense = offense;
+        }
+
+        /// <summary>
+        /// The team in slots 0..10 this snap (revision 19): whose depth chart, and
+        /// which way the stadium's wind blows. Home in training, where there are no
+        /// teams.
+        /// </summary>
+        public readonly Systems_TeamId Offense;
+
+        public Systems_PlaySituation WithOffense(Systems_TeamId offense)
+        {
+            return new Systems_PlaySituation(this, offense);
         }
     }
 }

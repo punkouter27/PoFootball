@@ -9,9 +9,17 @@ namespace PoFootball.Systems
 {
     /// <summary>
     /// The QB challenge: the human is the quarterback of the home team for one
-    /// three-minute period (Systems_GameLength.QbChallenge), and the computer plays
-    /// everything else — his ten team-mates, the whole defense, and every snap his
-    /// team is not on offense for.
+    /// two-minute arcade period (Systems_GameLength.QbChallenge), and the
+    /// computer plays everything else — his ten team-mates, the whole defense,
+    /// and every snap his team is not on offense for, at FAST_FORWARD_SCALE and
+    /// off his clock, until the ball is his again. What he is scored on is the
+    /// arcade score this system keeps (Systems_ChallengeScoreModel), not the
+    /// scoreboard.
+    ///
+    /// Phone first, portrait: a tap on a card calls and snaps it; a tap on a
+    /// receiver ahead of him is a pass led to where that man will be; a tap on a
+    /// back beside or behind him a handoff or pitch; a tap or a drag on open
+    /// grass is where the carrier runs; a double tap on grass a pass to the spot.
     ///
     /// Per down of his: deals nine plays from Systems_Playbook (plus the punt and,
     /// in range, the field goal on fourth down), applies the one he picks — a
@@ -41,7 +49,16 @@ namespace PoFootball.Systems
         private readonly Systems_PlayModel _play;
         private readonly Systems_PlayerRegistry _registry;
         private readonly Systems_SimSpeedSystem _simSpeed;
+        private readonly Systems_ChallengeScoreModel _score;
         private readonly IDisposable _subscription;
+        private readonly IDisposable _resolvedSubscription;
+
+        /// <summary>
+        /// Ticks left of the hold after one of his downs, at his speed, so he can
+        /// read what it earned before a turnover or a score sends the game into
+        /// fast-forward (DRILL_DEAD_BALL_TICKS).
+        /// </summary>
+        private int _resultHoldTicks;
         private readonly int[] _deck = new int[Systems_Playbook.Plays.Length];
 
         private Random _rng;
@@ -52,13 +69,16 @@ namespace PoFootball.Systems
             Systems_PlayModel play,
             Systems_PlayerRegistry registry,
             Systems_SimSpeedSystem simSpeed,
-            ISubscriber<Systems_PlaySnappedMessage> snapped)
+            ISubscriber<Systems_PlaySnappedMessage> snapped,
+            ISubscriber<Systems_DownResolvedMessage> resolved,
+            Systems_ChallengeScoreModel score)
         {
             _control = control;
             _game = game;
             _play = play;
             _registry = registry;
             _simSpeed = simSpeed;
+            _score = score;
 
             uint seed = Systems_EpisodeSeed.Value ^ SEED_OFFSET;
             _rng = new Random(seed == 0u ? 1u : seed);
@@ -69,6 +89,38 @@ namespace PoFootball.Systems
             }
 
             _subscription = snapped.Subscribe(OnSnapped);
+            _resolvedSubscription = resolved.Subscribe(OnResolved);
+        }
+
+        /// <summary>
+        /// Scores each of his snaps. Not a try or a kickoff, which the drill never
+        /// plays anyway; a field goal he called is his.
+        /// </summary>
+        private void OnResolved(Systems_DownResolvedMessage message)
+        {
+            if (message.Offense != HUMAN_TEAM
+                || message.Kind == Systems_PlayKind.Kickoff
+                || message.Kind.IsTry())
+            {
+                return;
+            }
+
+            // A touchdown or a safety the OTHER side scored on his snap — a pick six,
+            // a fumble returned, a sack in his end zone — is his mistake, not his
+            // score: booked as the turnover (or the loss) it began as.
+            Systems_DownResult result = message.PlayResult;
+
+            if (message.PointsScored > 0 && message.ScoringTeam != HUMAN_TEAM)
+            {
+                result = message.Outcome == Systems_PlayOutcome.FumbleLost
+                    ? Systems_DownResult.FumbleLost
+                    : message.Outcome == Systems_PlayOutcome.Interception
+                        ? Systems_DownResult.Interception
+                        : Systems_DownResult.Safety;
+            }
+
+            _score.Record(result, message.YardsGained);
+            _resultHoldTicks = Systems_GameRules.DRILL_DEAD_BALL_TICKS;
         }
 
         /// <summary>Shut only before a human down's snap, until he has hiked.</summary>
@@ -92,7 +144,25 @@ namespace PoFootball.Systems
             // Every snap that is not his — the computer's drives, the kicks and the
             // tries — plays fast (Systems_SimSpeedSystem.SetFastForward); his own
             // downs, and the final whistle, at the speed he chose.
-            _simSpeed.SetFastForward(!humanDown && _game.Phase != Systems_GamePhase.Final);
+            bool holdingHisResult = _resultHoldTicks > 0;
+
+            if (holdingHisResult)
+            {
+                _resultHoldTicks--;
+            }
+
+            _simSpeed.SetFastForward(!humanDown && !holdingHisResult && _game.Phase != Systems_GamePhase.Final);
+
+            // The drill can end at 0:00 with a hand still dealt and the snap held
+            // (Systems_GameFlowSystem.TickDrillClock): no pick and no hike after it.
+            if (_game.Phase == Systems_GamePhase.Final)
+            {
+                _control.TakePick();
+                _control.TakeClick();
+                _control.TakeDoubleTap();
+                _control.SetHovered(-1);
+                return;
+            }
 
             ApplyPick(_control.TakePick());
 
@@ -134,6 +204,11 @@ namespace PoFootball.Systems
             {
                 OnTap(_control.ClickWorld, carrier);
             }
+            else if (carrier != null && _control.TakeDrag(out Vector2 dragged))
+            {
+                // A held, moving finger: the carrier follows it.
+                _control.SetMoveTarget(dragged, carrier.Id);
+            }
 
             // A DOUBLE TAP IS A PASS TO THE SPOT, and only a quarterback throws one;
             // the agent judges whether he still may (Agent_ActionLegality).
@@ -161,6 +236,17 @@ namespace PoFootball.Systems
                 return;
             }
 
+            // A receiver ahead of him: a pass, led to where the man will be when
+            // the ball comes down (LeadSpotFor). The agent's own pass path judges
+            // whether it may still be thrown (HumanPassToSpot).
+            int receiver = PassTargetAt(world, carrier);
+
+            if (receiver >= 0)
+            {
+                _control.QueuePass(LeadSpotFor(carrier, _registry.Get(receiver)));
+                return;
+            }
+
             _control.SetMoveTarget(world, carrier == null ? -1 : carrier.Id);
         }
 
@@ -185,6 +271,71 @@ namespace PoFootball.Systems
             return isBallTo ? target : -1;
         }
 
+        /// <summary>
+        /// The receiver a tap at <paramref name="world"/> throws to: the nearest
+        /// man ahead of the quarterback (not a lineman) inside
+        /// PASS_TARGET_RADIUS_METRES, while the quarterback has the ball behind
+        /// the line and has not thrown; -1 otherwise.
+        /// </summary>
+        private int PassTargetAt(Vector2 world, Systems_IPlayerHandle carrier)
+        {
+            if (carrier == null || carrier.Id != Systems_Formation.QUARTERBACK_SLOT_INDEX
+                || _play.ForwardPassThrown || carrier.Position.y > _play.LineOfScrimmageY)
+            {
+                return -1;
+            }
+
+            int best = -1;
+            float bestSquared = Systems_HumanControlModel.PASS_TARGET_RADIUS_METRES
+                * Systems_HumanControlModel.PASS_TARGET_RADIUS_METRES;
+
+            for (int slot = 0; slot < Systems_FormationBook.SLOTS_PER_SIDE; slot++)
+            {
+                Systems_IPlayerHandle player = _registry.Get(slot);
+
+                if (player == null || player.IsCarrier
+                    || player.Role == Systems_PlayerRole.OffensiveLine
+                    || player.Position.y - carrier.Position.y <= Systems_SimConstants.LATERAL_LEVEL_TOLERANCE)
+                {
+                    continue;
+                }
+
+                float squared = (player.Position - world).sqrMagnitude;
+
+                if (squared < bestSquared)
+                {
+                    bestSquared = squared;
+                    best = slot;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>
+        /// Where <paramref name="receiver"/> will be when a spot pass to him comes
+        /// down: his position plus his velocity over the flight, the flight timed
+        /// the way Systems_BallSystem.ThrowToSpot times it. Twice round, because
+        /// the flight depends on the distance and the distance on the flight.
+        /// </summary>
+        public static Vector2 LeadSpotFor(Systems_IPlayerHandle passer, Systems_IPlayerHandle receiver)
+        {
+            Vector2 spot = receiver.Position;
+
+            for (int pass = 0; pass < 2; pass++)
+            {
+                float metres = Vector2.Distance(passer.Position, spot);
+                float speed = Mathf.Clamp(
+                    Mathf.Sqrt(metres * Systems_SimConstants.PASS_GRAVITY / (2f * Systems_SimConstants.PASS_LOFT_RATIO)),
+                    Systems_SimConstants.PASS_SPEED_MIN,
+                    Systems_SimConstants.PASS_SPEED_MAX);
+                float flightSeconds = metres / Mathf.Max(speed, 0.1f);
+                spot = receiver.Position + (receiver.Velocity * flightSeconds);
+            }
+
+            return spot;
+        }
+
         /// <summary>Whoever of the human's offense has the ball, or null while it is in the air or loose.</summary>
         private Systems_IPlayerHandle HumanCarrier()
         {
@@ -204,6 +355,7 @@ namespace PoFootball.Systems
         public void Dispose()
         {
             _subscription.Dispose();
+            _resolvedSubscription.Dispose();
         }
 
         /// <summary>
@@ -276,6 +428,7 @@ namespace PoFootball.Systems
                 if (_play.Call == design.Call)
                 {
                     _control.Select(cardIndex);
+                    HikeOnPick();
                 }
 
                 return;
@@ -288,6 +441,21 @@ namespace PoFootball.Systems
 
             _play.SetDesign(design);
             _control.Select(cardIndex);
+            HikeOnPick();
+        }
+
+        /// <summary>
+        /// THE DRILL SNAPS ON THE PICK: one tap on a card is the call and the hike,
+        /// which is what a two-minute game on a phone wants. The tap that picked
+        /// it pairs with nothing (ForgetTap).
+        /// </summary>
+        private void HikeOnPick()
+        {
+            if (_game.Length.Arcade && _control.IsAwaitingSnap && _control.SelectedCard >= 0)
+            {
+                _control.Hike();
+                _control.ForgetTap();
+            }
         }
 
         private bool IsHumanDown()

@@ -132,8 +132,18 @@ namespace PoFootball.Views
             hint.style.unityTextAlign = TextAnchor.MiddleCenter;
             action.Add(hint);
 
-            // The one-player mode: the human is the home quarterback for three
-            // minutes (Systems_QbChallengeSystem). A secondary action, because PLAY
+            // The same game at an NFL game's length: about a hundred and
+            // twenty-five snaps instead of seventy-five (Systems_GameLength.Full).
+            Button fullLength = Systems_UiTheme.Button(
+                "FULL-LENGTH GAME", Systems_UiTheme.Accent,
+                () => Systems_SceneRouter.LoadGame(Systems_GameVariant.FullLength));
+            fullLength.style.marginTop = Systems_UiTheme.SPACE_L;
+            Systems_UiTheme.ApplySecondaryActionSize(fullLength);
+            action.Add(fullLength);
+
+            // The one-player mode: two minutes of offense-only practice as the
+            // quarterback, for an arcade score (Systems_QbChallengeSystem,
+            // Systems_ChallengeScoreModel). A secondary action, because PLAY
             // is still what the screen points at.
             Button qbChallenge = Systems_UiTheme.Button(
                 "QB CHALLENGE", Systems_UiTheme.Accent,
@@ -145,8 +155,8 @@ namespace PoFootball.Views
             int best = Systems_GameSettings.QbChallengeBest;
             Label qbHint = Systems_UiTheme.Text(
                 best > 0
-                    ? $"You're the QB. Score all you can in 3 minutes. Best: {best}."
-                    : "You're the QB. Score all you can in 3 minutes.",
+                    ? $"2-minute offense drill. Yards, first downs, streaks. Best: {best}."
+                    : "2-minute offense drill. Yards, first downs, streaks.",
                 Systems_UiTheme.TEXT_CAPTION,
                 Systems_UiTheme.TextMuted);
             qbHint.style.unityTextAlign = TextAnchor.MiddleCenter;

@@ -28,6 +28,18 @@ namespace PoFootball.Systems
 
         /// <summary>Whether the offense lets the play clock run out on this snap. Asked once per snap.</summary>
         bool IsDelayOfGame();
+
+        /// <summary>
+        /// Revision 19: the pre-snap fouls nobody's body commits — an illegal
+        /// formation, an illegal shift, twelve men on the field. Drawn once, at the
+        /// end of the pre-snap count, in a played game only. None for a stub.
+        /// </summary>
+        bool TryProceduralFoul(out Systems_FoulType type, out Systems_TeamSide side)
+        {
+            type = Systems_FoulType.None;
+            side = Systems_TeamSide.Offense;
+            return false;
+        }
     }
 
     /// <summary>Training: nobody ever jumps, and the play clock is not a thing.</summary>
@@ -73,11 +85,29 @@ namespace PoFootball.Systems
 
         private readonly Systems_Roster _roster;
 
+        private readonly Systems_PlayModel _play;
+
+        private readonly Systems_MatchProfiles _profiles;
+
         private Random _rng;
 
         public Systems_SeededDisciplineModel(Systems_Roster roster)
+            : this(roster, null, null)
+        {
+        }
+
+        /// <summary>
+        /// With the snap and the two teams (revision 19): a visiting offense in a
+        /// loud stadium jumps more, loudest on third and fourth down, and a
+        /// disciplined team commits fewer fouls of every pre-snap kind.
+        /// </summary>
+        [VContainer.Inject]
+        public Systems_SeededDisciplineModel(
+            Systems_Roster roster, Systems_PlayModel play, Systems_MatchProfiles profiles)
         {
             _roster = roster;
+            _play = play;
+            _profiles = profiles;
             uint seed = Systems_EpisodeSeed.Value ^ STREAM_OFFSET;
             _rng = new Random(seed == 0u ? 1u : seed);
         }
@@ -88,7 +118,8 @@ namespace PoFootball.Systems
             float roll = _rng.NextFloat();
             float pick = _rng.NextFloat();
 
-            float falseStart = FrontChance(0, OFFENSIVE_FRONT_SLOTS, Systems_GameRules.FALSE_START_CHANCE);
+            float falseStart = FrontChance(0, OFFENSIVE_FRONT_SLOTS, Systems_GameRules.FALSE_START_CHANCE)
+                * CrowdScale() * TeamScale(Systems_TeamSide.Offense);
 
             if (roll < falseStart)
             {
@@ -96,7 +127,8 @@ namespace PoFootball.Systems
             }
 
             float offside = FrontChance(
-                Systems_FormationBook.SLOTS_PER_SIDE, DEFENSIVE_FRONT_SLOTS, Systems_GameRules.OFFSIDE_CHANCE);
+                Systems_FormationBook.SLOTS_PER_SIDE, DEFENSIVE_FRONT_SLOTS, Systems_GameRules.OFFSIDE_CHANCE)
+                * TeamScale(Systems_TeamSide.Defense);
 
             if (roll < falseStart + offside)
             {
@@ -108,7 +140,76 @@ namespace PoFootball.Systems
 
         public bool IsDelayOfGame()
         {
-            return _rng.NextFloat() < DELAY_OF_GAME_CHANCE;
+            return _rng.NextFloat() < DELAY_OF_GAME_CHANCE * CrowdScale() * TeamScale(Systems_TeamSide.Offense);
+        }
+
+        public bool TryProceduralFoul(out Systems_FoulType type, out Systems_TeamSide side)
+        {
+            // Two draws, always.
+            float roll = _rng.NextFloat();
+            float whose = _rng.NextFloat();
+
+            float offense = TeamScale(Systems_TeamSide.Offense);
+            float formation = Systems_GameRules.ILLEGAL_FORMATION_CHANCE * offense * CrowdScale();
+            float shift = Systems_GameRules.ILLEGAL_SHIFT_CHANCE * offense;
+            float twelve = Systems_GameRules.TOO_MANY_MEN_CHANCE;
+
+            side = Systems_TeamSide.Offense;
+            type = Systems_FoulType.None;
+
+            if (roll < formation)
+            {
+                type = Systems_FoulType.IllegalFormation;
+            }
+            else if (roll < formation + shift)
+            {
+                type = Systems_FoulType.IllegalShift;
+            }
+            else if (roll < formation + shift + twelve)
+            {
+                // Usually the defense, caught substituting against a quick snap.
+                type = Systems_FoulType.TooManyMen;
+                side = whose < 0.7f ? Systems_TeamSide.Defense : Systems_TeamSide.Offense;
+            }
+
+            return type != Systems_FoulType.None;
+        }
+
+        /// <summary>
+        /// The crowd on the visiting offense's communication: louder on third and
+        /// fourth down. 1 for the home offense or with no crowd.
+        /// </summary>
+        private float CrowdScale()
+        {
+            if (_profiles == null || !_profiles.HasHomeCrowd || _roster == null
+                || _roster.Offense != Systems_TeamId.Away)
+            {
+                return 1f;
+            }
+
+            float scale = 1f + Systems_GameRules.CROWD_NOISE_GAIN;
+
+            if (_play != null && _play.Down >= 3)
+            {
+                scale *= 1f + Systems_GameRules.LOUD_DOWN_GAIN;
+            }
+
+            return scale;
+        }
+
+        /// <summary>A team's own Discipline: below 1 for a well-drilled one.</summary>
+        private float TeamScale(Systems_TeamSide side)
+        {
+            if (_profiles == null || _roster == null)
+            {
+                return 1f;
+            }
+
+            Systems_TeamId team = _roster.TeamOf(
+                side == Systems_TeamSide.Offense ? 0 : Systems_FormationBook.SLOTS_PER_SIDE);
+
+            return UnityEngine.Mathf.Max(
+                0.2f, 1f - (Systems_GameRules.TEAM_DISCIPLINE_WEIGHT * _profiles.Of(team).Discipline));
         }
 
         /// <summary>One man's weight: 1 for average discipline, less for more.</summary>

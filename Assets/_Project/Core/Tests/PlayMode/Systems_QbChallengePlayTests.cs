@@ -26,7 +26,7 @@ namespace PoFootball.Tests
     /// </summary>
     public sealed class Systems_QbChallengePlayTests
     {
-        private const string QB_BEST_KEY = "PoFootball.QbChallenge.Best";
+        private const string QB_BEST_KEY = "PoFootball.QbChallenge.ArcadeBest";
 
         /// <summary>Real seconds a whole challenge may take at the 4x it is run at.</summary>
         private const float GAME_DEADLINE_SECONDS = 240f;
@@ -124,14 +124,14 @@ namespace PoFootball.Tests
 
         [UnityTest]
         [Timeout(300000)]
-        public IEnumerator FromTheMenu_PlaysThreeMinutesToTheFinalWhistle()
+        public IEnumerator FromTheMenu_PlaysTheTwoMinuteDrillToTheFinalWhistle()
         {
             yield return StartFromTheMenu();
 
             Harness harness = Harness.Resolve();
             var sim = (Systems_SimSpeedSystem)harness.Resolve(typeof(Systems_SimSpeedSystem));
 
-            // 4x for his downs too: the computer's already run at FAST_FORWARD_SCALE.
+            // 4x for his downs; the computer's run at FAST_FORWARD_SCALE.
             sim.Cycle();
             sim.Cycle();
 
@@ -196,11 +196,12 @@ namespace PoFootball.Tests
             yield return null;
             yield return null;
 
-            Assert.That(FinalHeadline(), Does.StartWith("YOU SCORED"), "no QB challenge result on the final card");
+            int arcade = ((Systems_ChallengeScoreModel)harness.Resolve(typeof(Systems_ChallengeScoreModel))).Points;
+
+            Assert.That(FinalHeadline(), Does.StartWith($"{arcade} PTS"), "no QB challenge result on the final card");
             // Zero is never written (only a score above the best is), so it reads as the default.
-            Assert.That(PlayerPrefs.GetInt(QB_BEST_KEY, 0),
-                Is.EqualTo(harness.Game.ScoreOf(Systems_QbChallengeSystem.HUMAN_TEAM)),
-                "the score was not recorded as the best");
+            Assert.That(PlayerPrefs.GetInt(QB_BEST_KEY, 0), Is.EqualTo(arcade),
+                "the arcade score was not recorded as the best");
         }
 
         /// <summary>
@@ -313,7 +314,7 @@ namespace PoFootball.Tests
             {
                 string text = labels[labelIndex].text;
 
-                if (text != null && text.StartsWith("YOU SCORED"))
+                if (text != null && text.Contains(" PTS · "))
                 {
                     return text;
                 }

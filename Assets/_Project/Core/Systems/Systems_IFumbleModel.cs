@@ -33,6 +33,17 @@ namespace PoFootball.Systems
         /// <param name="carrier">Who is carrying — a back protects it better.</param>
         bool IsBallStripped(
             float closingSpeed, int tacklerCount, Systems_PlayerRole carrier);
+
+        /// <summary>
+        /// Revision 19: the carrier's hands and a wet ball. Defaulted to the
+        /// revision-18 call for a stub.
+        /// </summary>
+        bool IsBallStripped(
+            float closingSpeed, int tacklerCount, Systems_PlayerRole carrier,
+            Systems_PlayerTraits carrierTraits)
+        {
+            return IsBallStripped(closingSpeed, tacklerCount, carrier);
+        }
     }
 
     /// <summary>
@@ -42,6 +53,38 @@ namespace PoFootball.Systems
     /// </summary>
     public sealed class Systems_DeterministicFumbleModel : Systems_IFumbleModel
     {
+        private readonly Systems_FieldConditions _conditions;
+
+        public Systems_DeterministicFumbleModel()
+        {
+        }
+
+        [VContainer.Inject]
+        public Systems_DeterministicFumbleModel(Systems_FieldConditions conditions)
+        {
+            _conditions = conditions;
+        }
+
+        /// <summary>
+        /// The same trigger with the carrier's grip in it: a surer pair of hands, or
+        /// a dry ball, takes a harder hit to strip.
+        /// </summary>
+        public bool IsBallStripped(
+            float closingSpeed, int tacklerCount, Systems_PlayerRole carrier,
+            Systems_PlayerTraits carrierTraits)
+        {
+            if (tacklerCount < Systems_SimConstants.FUMBLE_MIN_TACKLERS)
+            {
+                return false;
+            }
+
+            float looseness = carrierTraits.DropScale
+                * (_conditions == null ? 1f : _conditions.FumbleScale);
+
+            return closingSpeed >= Systems_SimConstants.FUMBLE_CLOSING_SPEED
+                * SecurityOf(carrier) / looseness;
+        }
+
         public bool IsBallStripped(
             float closingSpeed, int tacklerCount, Systems_PlayerRole carrier)
         {
@@ -95,9 +138,30 @@ namespace PoFootball.Systems
 
         private Random _rng;
 
+        private readonly Systems_FieldConditions _conditions;
+
+        private Systems_PlayerTraits _carrierTraits;
+
         public Systems_ProbabilisticFumbleModel()
         {
             _rng = new Random(Systems_EpisodeSeed.Value ^ STREAM_OFFSET);
+        }
+
+        [VContainer.Inject]
+        public Systems_ProbabilisticFumbleModel(Systems_FieldConditions conditions)
+            : this()
+        {
+            _conditions = conditions;
+        }
+
+        public bool IsBallStripped(
+            float closingSpeed, int tacklerCount, Systems_PlayerRole carrier,
+            Systems_PlayerTraits carrierTraits)
+        {
+            _carrierTraits = carrierTraits;
+            bool stripped = IsBallStripped(closingSpeed, tacklerCount, carrier);
+            _carrierTraits = default;
+            return stripped;
         }
 
         public bool IsBallStripped(
@@ -120,6 +184,9 @@ namespace PoFootball.Systems
             }
 
             chance /= Systems_DeterministicFumbleModel.SecurityOf(carrier);
+
+            // Revision 19: his hands, and a wet ball.
+            chance *= _carrierTraits.DropScale * (_conditions == null ? 1f : _conditions.FumbleScale);
 
             return _rng.NextFloat() < UnityEngine.Mathf.Clamp01(chance);
         }

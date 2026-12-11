@@ -45,6 +45,7 @@ namespace PoFootball.Systems
         private readonly Systems_Roster _roster;
         private readonly Systems_ITrainingEpisodeBoundary _episodeBoundary;
         private readonly Systems_PenaltySystem _penalties;
+        private readonly Systems_IConditionsSource _conditions;
         private readonly IPublisher<Systems_PlaySnappedMessage> _snappedPublisher;
         private readonly ISubscriber<Systems_PlayEndedMessage> _endedSubscriber;
 
@@ -75,9 +76,11 @@ namespace PoFootball.Systems
             Systems_Roster roster,
             Systems_ITrainingEpisodeBoundary episodeBoundary,
             Systems_PenaltySystem penalties,
+            Systems_IConditionsSource conditions,
             IPublisher<Systems_PlaySnappedMessage> snappedPublisher,
             ISubscriber<Systems_PlayEndedMessage> endedSubscriber)
         {
+            _conditions = conditions;
             _play = play;
             _ball = ball;
             _registry = registry;
@@ -257,7 +260,24 @@ namespace PoFootball.Systems
 
             // Who is on the field. A new twenty-two in training, the same ones all
             // game otherwise; applied by ResetTo in FormUp. See Systems_Roster.
-            _roster.NextPlay();
+            // Fatigue belongs to the athlete, not the body (revision 19): what each
+            // body carried off is booked to whoever wore it, the depth chart moves,
+            // and each body takes on the fatigue of whoever wears it now. In
+            // training the roster hands every slot its own value straight back.
+            for (int slotIndex = 0; slotIndex < Systems_PlayerRegistry.CAPACITY; slotIndex++)
+            {
+                _roster.RecordFatigue(slotIndex, _registry.Get(slotIndex).Fatigue);
+            }
+
+            _roster.NextPlay(situation.Offense);
+
+            for (int slotIndex = 0; slotIndex < Systems_PlayerRegistry.CAPACITY; slotIndex++)
+            {
+                _registry.Get(slotIndex).SetFatigue(_roster.FatigueOf(slotIndex));
+            }
+
+            // The sky for this snap — the wind in its frame. See Systems_IConditionsSource.
+            _conditions?.NextSnap(situation);
             _defenseCallApplied = false;
 
             FormUp(lineOfScrimmageY, true);

@@ -61,7 +61,39 @@ namespace PoFootball.Models
         /// A pass thrown from the pocket to nobody, to dodge a sack. Loss of down and
         /// ten yards; a safety if the passer was in his own end zone.
         /// </summary>
-        IntentionalGrounding = 12
+        IntentionalGrounding = 12,
+
+        // --- Revision 19 ---------------------------------------------------------
+
+        /// <summary>
+        /// Fewer than seven men on the line, or an ineligible man uncovered. Five
+        /// yards. Drawn before the snap like the flinch (Systems_IDisciplineModel):
+        /// the formation tables never line up illegally, so it is the team's
+        /// discipline that does.
+        /// </summary>
+        IllegalFormation = 13,
+
+        /// <summary>Two men moving at the snap, or one who never got set. Five yards. Drawn.</summary>
+        IllegalShift = 14,
+
+        /// <summary>Twelve defenders in the huddle as the ball is snapped. Five yards. Drawn.</summary>
+        TooManyMen = 15,
+
+        /// <summary>
+        /// A defender hitting a receiver more than five yards downfield before the
+        /// ball is thrown. Five yards and a first down. Holding is the contact that
+        /// does not let go; this is the one that arrives too late.
+        /// </summary>
+        IllegalContact = 16,
+
+        /// <summary>A lineman past the line of scrimmage as a forward pass crosses it. Five yards.</summary>
+        IneligibleDownfield = 17,
+
+        /// <summary>
+        /// A hard hit on a man who is neither carrying the ball nor anywhere near
+        /// it. Fifteen yards, and a first down when the defense did it.
+        /// </summary>
+        UnnecessaryRoughness = 18
     }
 
     public static class Systems_FoulTypeExtensions
@@ -75,6 +107,11 @@ namespace PoFootball.Models
                 case Systems_FoulType.Offside:
                 case Systems_FoulType.DelayOfGame:
                 case Systems_FoulType.DefensiveHolding:
+                case Systems_FoulType.IllegalFormation:
+                case Systems_FoulType.IllegalShift:
+                case Systems_FoulType.TooManyMen:
+                case Systems_FoulType.IllegalContact:
+                case Systems_FoulType.IneligibleDownfield:
                     return 5f;
 
                 case Systems_FoulType.OffensiveHolding:
@@ -86,6 +123,7 @@ namespace PoFootball.Models
                 case Systems_FoulType.RoughingThePasser:
                 case Systems_FoulType.Facemask:
                 case Systems_FoulType.KickCatchInterference:
+                case Systems_FoulType.UnnecessaryRoughness:
                     return 15f;
 
                 // Spot foul: the yardage is wherever the foul happened, which the
@@ -104,7 +142,9 @@ namespace PoFootball.Models
             return foul == Systems_FoulType.DefensiveHolding
                 || foul == Systems_FoulType.DefensivePassInterference
                 || foul == Systems_FoulType.RoughingThePasser
-                || foul == Systems_FoulType.Facemask;
+                || foul == Systems_FoulType.Facemask
+                || foul == Systems_FoulType.IllegalContact
+                || foul == Systems_FoulType.UnnecessaryRoughness;
         }
 
         /// <summary>Enforced from where it happened rather than from the previous spot.</summary>
@@ -122,7 +162,23 @@ namespace PoFootball.Models
         {
             return foul == Systems_FoulType.RoughingThePasser
                 || foul == Systems_FoulType.Facemask
-                || foul == Systems_FoulType.KickCatchInterference;
+                || foul == Systems_FoulType.KickCatchInterference
+                || foul == Systems_FoulType.UnnecessaryRoughness;
+        }
+
+        /// <summary>
+        /// The fouls that are called before the ball is snapped and kill the play:
+        /// nobody did anything to cause them, so no policy is charged for them
+        /// (Systems_IDisciplineModel).
+        /// </summary>
+        public static bool IsPreSnap(this Systems_FoulType foul)
+        {
+            return foul == Systems_FoulType.FalseStart
+                || foul == Systems_FoulType.Offside
+                || foul == Systems_FoulType.DelayOfGame
+                || foul == Systems_FoulType.IllegalFormation
+                || foul == Systems_FoulType.IllegalShift
+                || foul == Systems_FoulType.TooManyMen;
         }
     }
 }

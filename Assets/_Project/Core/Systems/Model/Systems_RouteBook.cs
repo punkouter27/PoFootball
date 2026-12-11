@@ -105,6 +105,28 @@ namespace PoFootball.Models
                         position, new Vector2(start.x + (outside * 6f * yard), lineOfScrimmageY - yard),
                         new Vector2(outside * 0.2f, 1f), ref legComplete);
 
+                case Systems_Route.Screen:
+                {
+                    Vector2 screenSpot = Clamp(new Vector2(
+                        start.x + (outside * 4f * yard), lineOfScrimmageY - yard));
+
+                    if (!legComplete && Vector2.Distance(position, screenSpot) > REACHED_METRES)
+                    {
+                        return screenSpot;
+                    }
+
+                    legComplete = true;
+                    settleRadius = SETTLE_METRES;
+                    return screenSpot;
+                }
+
+                // Play action: the fake at the mesh is the caller's (it needs the
+                // quarterback); after it, a flat route.
+                case Systems_Route.Fake:
+                    return Release(
+                        position, new Vector2(start.x + (outside * 8f * yard), lineOfScrimmageY + (2f * yard)),
+                        new Vector2(outside * 0.3f, 1f), ref legComplete);
+
                 default:
                     // Block and Handoff are not routes: the caller handles both.
                     return position;

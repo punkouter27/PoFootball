@@ -90,6 +90,77 @@ namespace PoFootball.Systems
 
         /// <summary>Signed angle a bouncing or popped-out ball turns through, radians, within ±maxDegrees.</summary>
         float ScatterRadians(float maxDegrees);
+
+        // --- Revision 19: the man, the rush and the sky ---------------------------
+        //
+        // The overloads the systems call since revision 19. Each takes the athlete
+        // (Systems_PlayerTraits: his accuracy, hands, tackling) and, for a throw,
+        // how hard he is pressed. Defaulted to the revision-18 draw so a test stub
+        // need not implement them; Systems_SeededSkillModel does, and adds the
+        // field conditions. Each consumes exactly the draws its plain form does.
+
+        /// <param name="pressure">0 clean pocket .. 1 a rusher in his face. See Systems_SimConstants.PRESSURE_RADIUS.</param>
+        /// <param name="moving">0 set feet .. 1 throwing at full speed.</param>
+        float ThrowErrorRadians(
+            float throwMetres, float throwerFatigue, Systems_PlayerTraits thrower,
+            float pressure, float moving)
+        {
+            return ThrowErrorRadians(throwMetres, throwerFatigue);
+        }
+
+        bool IsCatchHeld(float airMetres, float catcherFatigue, Systems_PlayerTraits catcher)
+        {
+            return IsCatchHeld(airMetres, catcherFatigue);
+        }
+
+        bool IsInterceptionHeld(float holdChance, Systems_PlayerTraits defender)
+        {
+            return IsInterceptionHeld(holdChance);
+        }
+
+        bool IsHitTackleMade(
+            Systems_PlayerRole carrier, float tacklerFatigue, float carrierFatigue,
+            Systems_PlayerTraits tacklerTraits, Systems_PlayerTraits carrierTraits)
+        {
+            return IsHitTackleMade(carrier, tacklerFatigue, carrierFatigue);
+        }
+
+        bool IsWrapUpHeld(
+            Systems_PlayerRole carrier, int tacklerCount, bool armOnly,
+            float tacklerFatigue, float carrierFatigue,
+            Systems_PlayerTraits tacklerTraits, Systems_PlayerTraits carrierTraits)
+        {
+            return IsWrapUpHeld(carrier, tacklerCount, armOnly, tacklerFatigue, carrierFatigue);
+        }
+
+        Systems_KickDraw DrawKick(Systems_PlayKind kind, bool onside, Systems_PlayerTraits kicker)
+        {
+            return DrawKick(kind, onside);
+        }
+
+        bool IsKickMuffed(bool pressured, Systems_PlayerTraits returner)
+        {
+            return IsKickMuffed(pressured);
+        }
+
+        /// <summary>
+        /// A defensive lineman with his hands up gets a finger on a pass going over
+        /// him. One roll per pass, when one is there. Never, for a stub.
+        /// </summary>
+        bool IsPassBatted()
+        {
+            return false;
+        }
+
+        /// <summary>
+        /// The break-up with the contest in it: <paramref name="contestScale"/>
+        /// above 1 favours the defender (a jump ball he is better at), below 1 the
+        /// receiver.
+        /// </summary>
+        bool IsPassBrokenUp(float defenderMetres, float contestScale)
+        {
+            return IsPassBrokenUp(defenderMetres);
+        }
     }
 
     /// <summary>One kick, as Systems_ISkillModel.DrawKick decided it.</summary>
@@ -125,6 +196,16 @@ namespace PoFootball.Systems
 
         private Random _rng;
 
+        /// <summary>Null outside a lifetime scope: neutral conditions.</summary>
+        private readonly Systems_FieldConditions _conditions;
+
+        [VContainer.Inject]
+        public Systems_SeededSkillModel(Systems_FieldConditions conditions)
+            : this()
+        {
+            _conditions = conditions;
+        }
+
         public Systems_SeededSkillModel()
         {
             uint seed = Systems_EpisodeSeed.Value ^ STREAM_OFFSET;
@@ -145,6 +226,117 @@ namespace PoFootball.Systems
         public bool IsCatchHeld(float airMetres, float catcherFatigue)
         {
             return _rng.NextFloat() >= DropChance(airMetres, catcherFatigue);
+        }
+
+        public float ThrowErrorRadians(
+            float throwMetres, float throwerFatigue, Systems_PlayerTraits thrower,
+            float pressure, float moving)
+        {
+            float unit = (_rng.NextFloat() + _rng.NextFloat()) - 1f;
+            float duress = 1f
+                + (Systems_SimConstants.PRESSURE_THROW_GAIN * Mathf.Clamp01(pressure))
+                + (Systems_SimConstants.MOVING_THROW_GAIN * Mathf.Clamp01(moving));
+            float sky = _conditions == null ? 1f : _conditions.ThrowErrorScale;
+
+            return unit * ThrowSpreadDegrees(throwMetres, throwerFatigue)
+                * thrower.ErrorScale * duress * sky * Mathf.Deg2Rad;
+        }
+
+        public bool IsCatchHeld(float airMetres, float catcherFatigue, Systems_PlayerTraits catcher)
+        {
+            float sky = _conditions == null ? 1f : _conditions.DropScale;
+            float chance = Mathf.Min(
+                DropChance(airMetres, catcherFatigue) * catcher.DropScale * sky,
+                Systems_SimConstants.SKILL_FAILURE_CEILING);
+
+            return _rng.NextFloat() >= chance;
+        }
+
+        public bool IsInterceptionHeld(float holdChance, Systems_PlayerTraits defender)
+        {
+            float chance = holdChance
+                * (1f + (defender.Hands * Systems_SimConstants.TRAIT_INTERCEPTION_SPREAD));
+
+            if (_conditions != null)
+            {
+                chance /= _conditions.DropScale;
+            }
+
+            return _rng.NextFloat() < chance;
+        }
+
+        public bool IsHitTackleMade(
+            Systems_PlayerRole carrier, float tacklerFatigue, float carrierFatigue,
+            Systems_PlayerTraits tacklerTraits, Systems_PlayerTraits carrierTraits)
+        {
+            float chance = Mathf.Min(
+                MissedHitChance(carrier, tacklerFatigue, carrierFatigue)
+                    * TacklingEdge(tacklerTraits, carrierTraits),
+                Systems_SimConstants.SKILL_FAILURE_CEILING);
+
+            return _rng.NextFloat() >= chance;
+        }
+
+        public bool IsWrapUpHeld(
+            Systems_PlayerRole carrier, int tacklerCount, bool armOnly,
+            float tacklerFatigue, float carrierFatigue,
+            Systems_PlayerTraits tacklerTraits, Systems_PlayerTraits carrierTraits)
+        {
+            float chance = Mathf.Min(
+                BrokenWrapChance(carrier, tacklerCount, armOnly, tacklerFatigue, carrierFatigue)
+                    * TacklingEdge(tacklerTraits, carrierTraits),
+                Systems_SimConstants.SKILL_FAILURE_CEILING);
+
+            return _rng.NextFloat() >= chance;
+        }
+
+        public Systems_KickDraw DrawKick(Systems_PlayKind kind, bool onside, Systems_PlayerTraits kicker)
+        {
+            Systems_KickDraw draw = DrawKick(kind, onside);
+
+            // An onside kick is a touch kick: no leg in it, and no sky to fight.
+            if (onside && kind == Systems_PlayKind.Kickoff)
+            {
+                return draw;
+            }
+
+            float leg = kicker.LegScale * (_conditions == null ? 1f : _conditions.KickDistanceScale);
+            float error = kicker.ErrorScale * (_conditions == null ? 1f : _conditions.KickErrorScale);
+
+            return new Systems_KickDraw(draw.DistanceYards * leg, draw.HangSeconds, draw.ErrorRadians * error);
+        }
+
+        public bool IsKickMuffed(bool pressured, Systems_PlayerTraits returner)
+        {
+            float chance = pressured
+                ? Systems_SimConstants.KICK_MUFF_PRESSURED_CHANCE
+                : Systems_SimConstants.KICK_MUFF_CHANCE;
+            chance *= returner.DropScale * (_conditions == null ? 1f : _conditions.DropScale);
+
+            return _rng.NextFloat() < chance;
+        }
+
+        public bool IsPassBrokenUp(float defenderMetres, float contestScale)
+        {
+            return _rng.NextFloat() < Mathf.Min(
+                BreakUpChance(defenderMetres) * Mathf.Max(0f, contestScale),
+                Systems_SimConstants.SKILL_FAILURE_CEILING);
+        }
+
+        public bool IsPassBatted()
+        {
+            return _rng.NextFloat() < Systems_SimConstants.PASS_BAT_CHANCE;
+        }
+
+        /// <summary>
+        /// Multiplier on a tackle's failure chance from the two men in it: the
+        /// tackler's Tackling against the carrier's (his power and slipperiness).
+        /// </summary>
+        public static float TacklingEdge(Systems_PlayerTraits tackler, Systems_PlayerTraits carrier)
+        {
+            float edge = (tackler.Tackling - (0.5f * carrier.Tackling))
+                * Systems_SimConstants.TRAIT_TACKLING_SPREAD;
+            return Mathf.Max(0.2f, 1f - edge);
         }
 
         public bool IsPassBrokenUp(float defenderMetres)

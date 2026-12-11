@@ -74,6 +74,20 @@ namespace PoFootball.Models
             new Systems_PlayDesign("WING POST", Systems_OffensiveFormation.Wing,
                 Systems_PlayCall.PassDeep, Systems_Route.Corner, Systems_Route.Post,
                 Systems_Route.Slant, B, Systems_Route.Swing),
+
+            // --- Revision 19: screens and play action ---------------------------
+            new Systems_PlayDesign("HB SCREEN", Systems_OffensiveFormation.Shotgun,
+                Systems_PlayCall.Pass, Systems_Route.Drag, Systems_Route.Go,
+                Systems_Route.Go, B, Systems_Route.Screen),
+            new Systems_PlayDesign("TE SCREEN", Systems_OffensiveFormation.Wing,
+                Systems_PlayCall.Pass, Systems_Route.Screen, Systems_Route.Go,
+                Systems_Route.Slant, B, Systems_Route.Swing),
+            new Systems_PlayDesign("PA BOOT", Systems_OffensiveFormation.ProI,
+                Systems_PlayCall.PassDeep, Systems_Route.Flat, Systems_Route.Post,
+                Systems_Route.Dig, B, Systems_Route.Fake),
+            new Systems_PlayDesign("PA CROSSERS", Systems_OffensiveFormation.SplitBacks,
+                Systems_PlayCall.Pass, Systems_Route.Drag, Systems_Route.Dig,
+                Systems_Route.Post, Systems_Route.Fake, Systems_Route.Flat),
         };
 
         public static readonly Systems_PlayDesign Punt = new Systems_PlayDesign(

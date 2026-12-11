@@ -70,6 +70,21 @@ namespace PoFootball.Systems
         Vector2 CommandedVelocity => Vector2.zero;
 
         /// <summary>
+        /// The athlete in this body this snap (revision 19): what the skill model
+        /// reads for his accuracy, hands and tackling. Default for a stub.
+        /// </summary>
+        Systems_PlayerTraits Traits => default;
+
+        /// <summary>
+        /// Puts the fatigue of the athlete now wearing this body into it — the
+        /// depth chart moved, or possession changed. Systems_Roster keeps the real
+        /// number. A no-op for a stub.
+        /// </summary>
+        void SetFatigue(float fatigue)
+        {
+        }
+
+        /// <summary>
         /// The huddle: keeps Systems_SimConstants.FATIGUE_CARRIED_BETWEEN_PLAYS of
         /// the fatigue this player finished the last play with. Still called BEFORE
         /// ResetTo restores the body, per CLAUDE.md section 2.

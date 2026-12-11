@@ -282,6 +282,12 @@ namespace PoFootball.Views
                 case Systems_FoulType.IllegalBlockInTheBack: return "BLOCK IN THE BACK";
                 case Systems_FoulType.KickCatchInterference: return "KICK-CATCH INTERFERENCE";
                 case Systems_FoulType.IntentionalGrounding: return "INTENTIONAL GROUNDING";
+                case Systems_FoulType.IllegalFormation: return "ILLEGAL FORMATION";
+                case Systems_FoulType.IllegalShift: return "ILLEGAL SHIFT";
+                case Systems_FoulType.TooManyMen: return "TOO MANY MEN ON THE FIELD";
+                case Systems_FoulType.IllegalContact: return "ILLEGAL CONTACT";
+                case Systems_FoulType.IneligibleDownfield: return "INELIGIBLE MAN DOWNFIELD";
+                case Systems_FoulType.UnnecessaryRoughness: return "UNNECESSARY ROUGHNESS";
                 default: return string.Empty;
             }
         }

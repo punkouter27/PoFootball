@@ -26,8 +26,10 @@ namespace PoFootball.Systems
     /// nothing else. If it is switched off, slow, offline or returns something
     /// unreadable, the seeded draw stands in, so the game always has a sky. The
     /// one consequence of the live path is that a replayed seed can come back to
-    /// different weather on a different day; the football is identical either way,
-    /// because nothing on the field reads this.
+    /// different weather on a different day — and since contract revision 19 that
+    /// is different football too: Systems_WeatherConditionsSource turns this sky
+    /// into the wind, wet and cold the ball and the players feel
+    /// (Systems_FieldConditions). Switch live weather off to replay a game exactly.
     ///
     /// IT NEVER HOLDS UP KICKOFF. <see cref="Begin"/> returns at once; the request
     /// runs on UniTask behind a four-second timeout, and the model reports

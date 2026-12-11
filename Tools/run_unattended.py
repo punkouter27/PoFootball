@@ -135,8 +135,6 @@ class Run:
             "--stop-trainer",
             "--trainer-pid",
             str(self.trainer.pid),
-            "--target",
-            str(10**12),
         ]
         if self.args.stall_after:
             command += ["--stall-after", str(self.args.stall_after)]

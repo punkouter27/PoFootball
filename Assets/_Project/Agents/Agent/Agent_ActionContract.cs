@@ -387,8 +387,34 @@ namespace PoFootball.Agents
         /// .yaml warm-starts every brain from Football_v04's own checkpoints
         /// (football_base28 at 100k). Revision 17 runs (football_base25-30) can be
         /// promoted only from commit a48dc7b.
+        ///
+        /// Revision 19 (2026-12-10) is the realism pass, and changes the dynamics
+        /// in many places while keeping every shape (50 observations, 84 ray
+        /// floats, the same action branches), so a revision 18 checkpoint is still
+        /// a valid warm start:
+        ///     Athletes     three new traits — Accuracy, Hands, Tackling
+        ///                  (Systems_PlayerTraits) — move the throw error, the
+        ///                  drop, the interception, the muff, the strip and both
+        ///                  tackle rolls for one man. NOT observed
+        ///     The rush     a defender within PRESSURE_RADIUS of the passer, and
+        ///                  throwing on the run, widen the throw error
+        ///     The arc      a forward pass has a real height: thrown with the climb
+        ///                  that returns it to hand height at the lead point, out of
+        ///                  everyone's reach above PASS_REACH_HEIGHT, dead on the
+        ///                  turf below PASS_GROUND_HEIGHT; a defensive lineman can
+        ///                  bat it; a high ball is a contested jump ball
+        ///     The sky      wind drifts passes and kicks, a wet ball is dropped and
+        ///                  fumbled more, a wet field loses grip, cold shortens kicks
+        ///                  (Systems_FieldConditions; a new sky each snap in
+        ///                  training, the stadium's in a game). NOT observed
+        ///     Fouls        illegal contact, unnecessary roughness and an ineligible
+        ///                  man downfield are refereed live in both modes
+        ///     A game       two teams with a depth chart, rotation, injuries and
+        ///                  specialists (Systems_Roster); fatigue now belongs to the
+        ///                  athlete and rests on the sideline
+        /// The scripted game changes with it, so realism must be re-measured.
         /// </summary>
-        public const int CONTRACT_REVISION = 18;
+        public const int CONTRACT_REVISION = 19;
 
         /// <summary>
         /// Continuous outputs every brain has: forward and leftward velocity

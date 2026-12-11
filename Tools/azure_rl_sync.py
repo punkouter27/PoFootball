@@ -33,7 +33,7 @@ class CheckpointBundle:
     azure_container: str = DEFAULT_CONTAINER
 
 
-def pack_warmstart_bundle(run_dir: Path, out_dir: Path, contract_revision: int = 18) -> CheckpointBundle:
+def pack_warmstart_bundle(run_dir: Path, out_dir: Path, contract_revision: int = 19) -> CheckpointBundle:
     """Pack .pt / .onnx / MANIFEST.md files into a compressed warm-start tarball + checksum."""
     out_dir.mkdir(parents=True, exist_ok=True)
     archive_name = f"{run_dir.name}_r{contract_revision}.tar.gz"
@@ -93,7 +93,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Pack warm-start bundles for Azure PoShared Blob Storage.")
     parser.add_argument("--run-dir", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path, default=Path("Logs/azure_bundles"))
-    parser.add_argument("--contract-revision", type=int, default=18)
+    parser.add_argument("--contract-revision", type=int, default=19)
     args = parser.parse_args()
 
     bundle = pack_warmstart_bundle(args.run_dir, args.out_dir, args.contract_revision)

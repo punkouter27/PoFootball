@@ -114,8 +114,38 @@ REALISM_BANDS = {
     "rush_yards_per_carry": (3.0, 6.0),
     "completion_rate": (0.50, 0.80),
     "first_downs_per_play": (0.15, 0.45),
+    # Added 2026-12-10 with contract revision 19 (the realism pass): the parts of a
+    # game the five above cannot see. NFL references: ~6.5% of dropbacks end in a
+    # sack, ~2.3% of passes are intercepted, ~39% of third downs are converted,
+    # ~6% of snaps gain 20+ yards, ~0.07 accepted flags a snap, ~0.12 giveaways a
+    # drive, a ~41 yard net punt and ~85% of field goals made. Each is widened
+    # for four short games. Reports written before these were logged carry no
+    # value for them and are judged on the bands above only.
+    "sack_rate": (0.03, 0.11),
+    "interception_rate": (0.01, 0.045),
+    "third_down_rate": (0.28, 0.50),
+    "explosive_rate": (0.03, 0.12),
+    "penalties_per_play": (0.03, 0.12),
+    "turnovers_per_drive": (0.04, 0.22),
+    "net_punt_yards": (33.0, 48.0),
+    "field_goal_rate": (0.60, 0.98),
 }
 REALISM_MIN_GAMES = 3
+
+# A game can have no punt or no field goal in it, and then has no value for the
+# band. These are averaged over the games that have one, and judged if any does.
+REALISM_SPARSE_KEYS = frozenset({"net_punt_yards", "field_goal_rate"})
+
+
+def realism_mean(games: list[dict], key: str) -> float | None:
+    """The mean of one metric over the games, or None if it cannot be judged."""
+    values = [game.get(key) for game in games]
+    if key in REALISM_SPARSE_KEYS:
+        values = [value for value in values if value is not None]
+        return sum(values) / len(values) if values else None
+    if not values or any(value is None for value in values):
+        return None
+    return sum(values) / len(values)
 
 
 class ContractError(RuntimeError):
@@ -499,23 +529,7 @@ def check_realism(report_path: Path, target_dir: Path | None) -> int:
         plays = game.get("scrimmage_plays") or 0
         game["first_downs_per_play"] = first_downs / plays if first_downs is not None and plays > 0 else None
 
-    def mean_of(key):
-        values = [game.get(key) for game in games]
-        if any(value is None for value in values):
-            return None
-        return sum(values) / len(values)
-
-    means = {
-        key: mean_of(key)
-        for key in (
-            "yards_per_play",
-            "touchdowns_per_drive",
-            "fourth_downs",
-            "rush_yards_per_carry",
-            "completion_rate",
-            "first_downs_per_play",
-        )
-    }
+    means = {key: realism_mean(games, key) for key in (*REALISM_BANDS, "fourth_downs")}
 
     verdict_lines = []
     failed = False
@@ -534,7 +548,8 @@ def check_realism(report_path: Path, target_dir: Path | None) -> int:
             f"(band {low:.2f}-{high:.2f}) {'ok' if inside else 'OUT OF BAND'}"
         )
 
-    verdict_lines.append(f"- fourth downs per game: **{means['fourth_downs']:.1f}** (reported, not judged)")
+    if means["fourth_downs"] is not None:
+        verdict_lines.append(f"- fourth downs per game: **{means['fourth_downs']:.1f}** (reported, not judged)")
 
     print(f"Realism over {len(games)} games (contract revision {report.get('contract_revision', '?')}):")
 

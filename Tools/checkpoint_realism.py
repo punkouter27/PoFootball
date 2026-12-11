@@ -92,11 +92,11 @@ def judge(report: dict) -> dict:
 
     means, inside = {}, {}
     for key, (low, high) in promote_brain.REALISM_BANDS.items():
-        values = [game.get(key) for game in games]
-        if not values or any(value is None for value in values):
+        value = promote_brain.realism_mean(games, key)
+        if value is None:
             continue
-        means[key] = sum(values) / len(values)
-        inside[key] = low <= means[key] <= high
+        means[key] = value
+        inside[key] = low <= value <= high
     return {
         "games": len(games),
         "means": means,

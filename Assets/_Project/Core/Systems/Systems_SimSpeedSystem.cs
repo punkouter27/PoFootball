@@ -36,10 +36,13 @@ namespace PoFootball.Systems
 
         /// <summary>
         /// The floor under the viewer's speed while the computer has the ball in a
-        /// QB challenge (SetFastForward). The same 4x the cycle tops out at, for the
-        /// same phone ceiling.
+        /// QB challenge (SetFastForward): computer against computer, as fast as the
+        /// device will run it, until the player has the ball again. Was 4x, the
+        /// cycle's own top speed; a phone that cannot step physics this fast just
+        /// runs it as fast as it can (Time.maximumDeltaTime), with the same
+        /// results, because fixed delta time never changes.
         /// </summary>
-        public const float FAST_FORWARD_SCALE = 4f;
+        public const float FAST_FORWARD_SCALE = 10f;
 
         private bool _fastForward;
 

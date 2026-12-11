@@ -99,6 +99,12 @@ namespace PoFootball.Systems
         /// </summary>
         public void FixedTick()
         {
+            if (_game.Length.Arcade)
+            {
+                TickDrillClock();
+                return;
+            }
+
             if (!IsLive(_game.Phase) || _play.Phase != Systems_PlayPhase.Live)
             {
                 return;
@@ -126,6 +132,60 @@ namespace PoFootball.Systems
         }
 
         /// <summary>
+        /// The arcade clock (Systems_GameLength.Arcade): it runs on every tick of
+        /// the player's own possession — his play, the dead ball after it, the
+        /// wait for his pick and hike — so his period is as long on the wall as on
+        /// the clock, and it stands still while the computer has the ball (those
+        /// snaps run at Systems_SimSpeedSystem.FAST_FORWARD_SCALE and are not his
+        /// time). At 0:00 a snap he has already hiked is played out and ends the
+        /// game at its whistle; one he has not hiked never comes, and the game
+        /// ends now.
+        /// </summary>
+        private void TickDrillClock()
+        {
+            if (!IsLive(_game.Phase))
+            {
+                return;
+            }
+
+            bool live = _play.Phase == Systems_PlayPhase.Live;
+
+            if (live)
+            {
+                _liveTicks += 1;
+                _health.CountLiveTick();
+            }
+
+            // His ball: his team in possession of an ordinary down — the one being
+            // played, or, between plays, the next one.
+            Systems_PlayKind kind = live ? _play.Kind : _game.NextPlayKind;
+            bool hisBall = _game.Possession == _game.OpeningPossession && kind == Systems_PlayKind.Scrimmage;
+
+            if (!hisBall)
+            {
+                return;
+            }
+
+            _game.BurnClock(Systems_GameRules.SECONDS_PER_TICK);
+
+            if (_game.SecondsRemaining > 0f)
+            {
+                return;
+            }
+
+            bool unhiked = _play.Phase == Systems_PlayPhase.PreSnap
+                && _snapGate != null && !_snapGate.IsOpen;
+
+            if (unhiked)
+            {
+                FinishGame();
+                return;
+            }
+
+            _quarterExpiredMidPlay = true;
+        }
+
+        /// <summary>
         /// Phases in which the ball can be snapped and the clock can run. Overtime
         /// is as live as regulation; Halftime deliberately is not, which is what
         /// keeps the clock still across the interval.
@@ -148,6 +208,15 @@ namespace PoFootball.Systems
             _twoMinuteWarningDue = false;
             _twoMinuteWarningGiven = false;
 
+            // The arcade game skips the opening kickoff: Home's ball, first and ten
+            // from its own 25. Every kickoff after a score is played (fast).
+            if (_game.Length.Arcade)
+            {
+                _game.KickOff(
+                    Systems_TeamId.Home, Systems_FieldModel.OwnYardLineToY(Systems_GameRules.DRILL_START_YARD_LINE));
+                return;
+            }
+
             // Home receives the opening kickoff, so Away kicks it — a played
             // kickoff since revision 14, where it used to be Home's ball on its 35.
             _game.KickOff(
@@ -167,7 +236,24 @@ namespace PoFootball.Systems
         /// Systems_ISpotProvider. A played game holds the dead ball long enough for
         /// the HUD to say what just happened.
         /// </summary>
-        public int DeadBallTicks => Systems_GameRules.DEAD_BALL_TICKS;
+        public int DeadBallTicks => !_game.Length.Arcade
+            ? Systems_GameRules.DEAD_BALL_TICKS
+            : _lastOffenseWasDrillTeam || IsDrillTeamsNextDown()
+                ? Systems_GameRules.DRILL_DEAD_BALL_TICKS
+                : 0;
+
+        /// <summary>
+        /// The arcade game holds the dead ball only around the player's own downs
+        /// — to read what his play earned, and to set up his next. Between the
+        /// computer's own snaps it does not stop at all.
+        /// </summary>
+        private bool _lastOffenseWasDrillTeam;
+
+        private bool IsDrillTeamsNextDown()
+        {
+            return _game.Possession == _game.OpeningPossession
+                && _game.NextPlayKind == Systems_PlayKind.Scrimmage;
+        }
 
         /// <summary>
         /// Systems_ISpotProvider. The director asks; the chains answer. Every branch
@@ -204,7 +290,7 @@ namespace PoFootball.Systems
         {
             return new Systems_PlaySituation(
                 _game.LineOfScrimmageY, _game.Down, _game.YardsToGo,
-                _game.NextPlayKind, _game.NextOnside);
+                _game.NextPlayKind, _game.NextOnside).WithOffense(_game.Possession);
         }
 
         // =====================================================================
@@ -228,6 +314,7 @@ namespace PoFootball.Systems
             // downs is the single most direct measure of whether drives actually
             // stall.
             int downBefore = _game.Down;
+            float lineBefore = _game.LineOfScrimmageY;
             bool wasInOvertime = _game.Phase == Systems_GamePhase.Overtime;
             bool bothHadOvertimeBallBefore = BothHaveHadOvertimeBall();
 
@@ -240,6 +327,9 @@ namespace PoFootball.Systems
 
             // Kept before the clock can rename it: see Systems_DownResolvedMessage.PlayResult.
             Systems_DownResult playResult = result;
+
+            bool drill = _game.Length.Arcade;
+            _lastOffenseWasDrillTeam = drill && offense == _game.OpeningPossession;
 
             // The chains moved on a flag, not a gain: an accepted defensive foul
             // that gave the offense a new series. Decided where it was enforced.
@@ -257,7 +347,8 @@ namespace PoFootball.Systems
             // clock depends on who now has the ball.
             Systems_TeamId timeoutTeam = offense;
 
-            bool timeoutCalled = !clockStops
+            bool timeoutCalled = !drill
+                && !clockStops
                 && !_quarterExpiredMidPlay
                 && TryCallTimeout(out timeoutTeam);
 
@@ -282,9 +373,9 @@ namespace PoFootball.Systems
             // The coach's clock calls for the next snap: the spike when the clock is
             // running and there is nothing else to stop it with, the kneel when
             // there is nothing left for the other side to stop.
-            bool spikeNext = !clockStops && ShouldSpike(_game.Possession);
+            bool spikeNext = !drill && !clockStops && ShouldSpike(_game.Possession);
 
-            if (!spikeNext && ShouldKneel(_game.Possession))
+            if (!drill && !spikeNext && ShouldKneel(_game.Possession))
             {
                 _game.SetNextPlay(Systems_PlayKind.KneelDown);
             }
@@ -299,12 +390,13 @@ namespace PoFootball.Systems
             // to charge, and only if the clock kept running. A try is untimed.
             float huddle = spikeNext
                 ? Systems_GameRules.HURRY_UP_SECONDS
-                : Systems_GameRules.HUDDLE_SECONDS;
+                : Systems_GameRules.HUDDLE_SECONDS * TempoOf(_game.Possession);
 
             bool huddleExpired = false;
             float huddleCharged = 0f;
 
-            if (!clockStops && !kind.IsTry())
+            // The drill's clock already ran through the dead ball (TickDrillClock).
+            if (!drill && !clockStops && !kind.IsTry())
             {
                 float before = _game.SecondsRemaining;
                 huddleExpired = BurnHuddle(huddle, ref twoMinuteWarning);
@@ -325,8 +417,10 @@ namespace PoFootball.Systems
 
             _game.SetClockRunning(!clockStops);
 
-            // A touchdown as the clock dies still gets its try; the period ends after it.
-            if (quarterExpired && _game.NextPlayKind.IsTry())
+            // A touchdown as the clock dies still gets its try; the period ends
+            // after it. Not in the arcade game: its clock is the player's, and the
+            // final whistle is the whistle of his last play.
+            if (quarterExpired && _game.NextPlayKind.IsTry() && !drill)
             {
                 _quarterEndAfterTry = true;
                 quarterExpired = false;
@@ -441,6 +535,35 @@ namespace PoFootball.Systems
             if (playResult == Systems_DownResult.FirstDown || penaltyFirstDown)
             {
                 _firstDowns++;
+            }
+
+            // Revision 19's realism counters (the REALISM2 line).
+            if (isScrimmagePlay)
+            {
+                if (downBefore == 3)
+                {
+                    _thirdDowns++;
+
+                    if (playResult == Systems_DownResult.FirstDown
+                        || playResult == Systems_DownResult.Touchdown
+                        || penaltyFirstDown)
+                    {
+                        _thirdDownConversions++;
+                    }
+                }
+
+                if (yardsGained >= EXPLOSIVE_PLAY_YARDS)
+                {
+                    _explosivePlays++;
+                }
+            }
+
+            // Net punt: from the line it was snapped at to where the other side
+            // starts, in the kicking side's frame (the next snap is mirrored).
+            if (kind == Systems_PlayKind.Punt && playResult == Systems_DownResult.Punt)
+            {
+                _puntsNetted++;
+                _netPuntYards += (-_game.LineOfScrimmageY - lineBefore) / Systems_FieldModel.YARD;
             }
 
             _outcomeCounts[(int)message.Outcome]++;
@@ -833,7 +956,14 @@ namespace PoFootball.Systems
                 return margin == -1;
             }
 
-            return margin == -10 || margin == -5 || margin == -2 || margin == 1 || margin == 5;
+            if (margin == -10 || margin == -5 || margin == -2 || margin == 1 || margin == 5)
+            {
+                return true;
+            }
+
+            // An aggressive coach (revision 19) also plays to win rather than tie:
+            // down one after the touchdown, he goes for two.
+            return _profiles != null && _profiles.Of(scorer).Aggression >= 0.5f && margin == -1;
         }
 
         /// <summary>
@@ -1728,6 +1858,25 @@ namespace PoFootball.Systems
                 ? (_completions / (float)_passAttempts).ToString("F2", System.Globalization.CultureInfo.InvariantCulture)
                 : "n/a";
 
+            // REVISION 19: the parts of a game the REALISM line cannot see. A line
+            // of its own, so every parser of that one stays as it was — and logged
+            // FIRST, because Editor_RealismEval moves on to the next game the
+            // moment it reads the REALISM line.
+            System.Globalization.CultureInfo invariant = System.Globalization.CultureInfo.InvariantCulture;
+            int dropbacks = _passAttempts + _sacks;
+            Debug.Log(
+                "[PoFootball] REALISM2"
+                + $" sack rate {Ratio(_sacks, dropbacks)}"
+                + $" | int rate {Ratio(_interceptions, _passAttempts)}"
+                + $" | 3rd down {Ratio(_thirdDownConversions, _thirdDowns)}"
+                + $" | explosive {Ratio(_explosivePlays, _scrimmagePlays)}"
+                + $" | flags/play {Ratio(_penaltiesAccepted, _scrimmagePlays)}"
+                + $" | turnovers/drive {Ratio(_interceptions + _fumblesLost, _game.DriveIndex)}"
+                + " | net punt " + (_puntsNetted > 0 ? (_netPuntYards / _puntsNetted).ToString("F1", invariant) : "n/a")
+                + $" | fg {Ratio(_fieldGoalsMade, _fieldGoalsAttempted)}"
+                + $" | injuries {(_roster == null ? 0 : _roster.InjuriesThisGame)}"
+                + $" | substitutions {(_roster == null ? 0 : _roster.SubstitutionsThisGame)}");
+
             // The last three were added after a game read 6.4 yards a play from
             // minus-yardage runs and seventy-yard completions. Appended, so a parser
             // of the first four (Editor_RealismEval) reads old and new lines alike.
@@ -1789,6 +1938,85 @@ namespace PoFootball.Systems
         private int _sacks;
         private int _penaltiesFlagged;
         private int _penaltiesAccepted;
+        private int _thirdDowns;
+        private int _thirdDownConversions;
+        private int _explosivePlays;
+        private int _puntsNetted;
+        private float _netPuntYards;
+
+        /// <summary>A scrimmage gain of this many yards or more is an explosive play.</summary>
+        private const float EXPLOSIVE_PLAY_YARDS = 20f;
+
+        private static string Ratio(int count, int total)
+        {
+            return total > 0
+                ? (count / (float)total).ToString("F3", System.Globalization.CultureInfo.InvariantCulture)
+                : "n/a";
+        }
+
+        // =====================================================================
+        // Revision 19: the two teams on the day
+        // =====================================================================
+
+        /// <summary>Null in a test built without a scope: two neutral teams, no tempo.</summary>
+        private Systems_MatchProfiles _profiles;
+
+        private Systems_Roster _roster;
+
+        /// <summary>
+        /// Method-injected so the constructor every test builds stays as it was.
+        /// </summary>
+        [VContainer.Inject]
+        public void UseTeams(Systems_MatchProfiles profiles, Systems_Roster roster)
+        {
+            _profiles = profiles;
+            _roster = roster;
+        }
+
+        /// <summary>Null in a test built without a scope: the drill then lets an expired clock end at the next whistle.</summary>
+        private Systems_ISnapGate _snapGate;
+
+        /// <summary>Whether the drill's last snap was hiked before 0:00 (TickDrillClock). Method-injected, as UseTeams.</summary>
+        [VContainer.Inject]
+        public void UseSnapGate(Systems_ISnapGate snapGate)
+        {
+            _snapGate = snapGate;
+        }
+
+        /// <summary>
+        /// How long the team about to snap spends in the huddle, as a multiple of
+        /// HUDDLE_SECONDS: its own pace, and late in the game the score — a team
+        /// ahead lets the play clock run, a team behind hurries.
+        /// </summary>
+        private float TempoOf(Systems_TeamId team)
+        {
+            if (_profiles == null)
+            {
+                return 1f;
+            }
+
+            float tempo = _profiles.Of(team).HuddleScale;
+
+            bool late = _game.Quarter >= _game.Length.Periods
+                && _game.Phase != Systems_GamePhase.Overtime
+                && _game.SecondsRemaining <= Systems_GameRules.LATE_GAME_SECONDS;
+
+            if (late)
+            {
+                int margin = _game.ScoreOf(team) - _game.ScoreOf(team.Opponent());
+
+                if (margin > 0)
+                {
+                    tempo *= Systems_GameRules.MILK_CLOCK_HUDDLE_SCALE;
+                }
+                else if (margin < 0)
+                {
+                    tempo *= Systems_GameRules.CHASING_HUDDLE_SCALE;
+                }
+            }
+
+            return tempo;
+        }
 
         /// <summary>
         /// Tallies the rare results, purely so the final log line can prove a game

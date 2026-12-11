@@ -23,7 +23,28 @@ REALISM_BANDS: dict[str, tuple[float, float]] = {
     "rush_yards_per_carry": (3.0, 6.0),
     "completion_rate": (0.50, 0.80),
     "first_downs_per_play": (0.15, 0.45),
+    # Contract revision 19: the same bands as Tools/promote_brain.py REALISM_BANDS.
+    "sack_rate": (0.03, 0.11),
+    "interception_rate": (0.01, 0.045),
+    "third_down_rate": (0.28, 0.50),
+    "explosive_rate": (0.03, 0.12),
+    "penalties_per_play": (0.03, 0.12),
+    "turnovers_per_drive": (0.04, 0.22),
+    "net_punt_yards": (33.0, 48.0),
+    "field_goal_rate": (0.60, 0.98),
 }
+
+# Metrics a record written before contract revision 19 does not carry.
+OPTIONAL_METRICS = (
+    "sack_rate",
+    "interception_rate",
+    "third_down_rate",
+    "explosive_rate",
+    "penalties_per_play",
+    "turnovers_per_drive",
+    "net_punt_yards",
+    "field_goal_rate",
+)
 
 
 @dataclass(frozen=True)
@@ -37,6 +58,14 @@ class RealismRecord:
     rush_yards_per_carry: float
     completion_rate: float
     first_downs_per_play: float
+    sack_rate: float | None = None
+    interception_rate: float | None = None
+    third_down_rate: float | None = None
+    explosive_rate: float | None = None
+    penalties_per_play: float | None = None
+    turnovers_per_drive: float | None = None
+    net_punt_yards: float | None = None
+    field_goal_rate: float | None = None
 
 
 def evaluate_drift(record: RealismRecord) -> list[str]:
@@ -44,6 +73,8 @@ def evaluate_drift(record: RealismRecord) -> list[str]:
     findings: list[str] = []
     values = asdict(record)
     for metric, (low, high) in REALISM_BANDS.items():
+        if values.get(metric) is None:
+            continue
         val = float(values[metric])
         if val < low:
             findings.append(f"{metric}={val:.3f} below band [{low:.2f}, {high:.2f}]")
@@ -178,7 +209,7 @@ def render_html_dashboard(records: list[RealismRecord], out_path: Path) -> Path:
 def record_from_dict(payload: dict[str, Any]) -> RealismRecord:
     return RealismRecord(
         run_id=str(payload.get("run_id", "unnamed")),
-        contract_revision=int(payload.get("contract_revision", 18)),
+        contract_revision=int(payload.get("contract_revision", 19)),
         timestamp_utc=str(payload.get("timestamp_utc") or datetime.now(timezone.utc).isoformat()),
         seeds=int(payload.get("seeds", 4)),
         yards_per_play=float(payload["yards_per_play"]),
@@ -186,6 +217,7 @@ def record_from_dict(payload: dict[str, Any]) -> RealismRecord:
         rush_yards_per_carry=float(payload["rush_yards_per_carry"]),
         completion_rate=float(payload["completion_rate"]),
         first_downs_per_play=float(payload["first_downs_per_play"]),
+        **{key: float(payload[key]) for key in OPTIONAL_METRICS if payload.get(key) is not None},
     )
 
 

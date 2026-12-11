@@ -279,5 +279,142 @@ namespace PoFootball.Models
         /// Pass interference in the end zone: the ball at the one, first and goal.
         /// </summary>
         public const float END_ZONE_INTERFERENCE_YARD_LINE = 1f;
+
+        // =====================================================================
+        // Revision 19: the realism pass. All of these are GAME-layer — none is
+        // read in training, so tuning any of them needs no retrain.
+        // =====================================================================
+
+        /// <summary>
+        /// A full-length quarter. About eighteen snaps fit in QUARTER_SECONDS; this
+        /// fits about thirty-one, so four of them make the hundred and twenty-five
+        /// snaps an NFL game has. The clock thresholds are not rescaled with it:
+        /// they are about how fast the clock runs (see Systems_GameLength).
+        /// </summary>
+        public const float FULL_QUARTER_SECONDS = 200f;
+
+        // --- Tempo ---------------------------------------------------------------
+
+        /// <summary>
+        /// The huddle of an offense protecting a lead in the fourth quarter, as a
+        /// multiple of HUDDLE_SECONDS: it lets the play clock run down.
+        /// </summary>
+        public const float MILK_CLOCK_HUDDLE_SCALE = 1.5f;
+
+        /// <summary>The huddle of an offense chasing a score late, as a multiple of HUDDLE_SECONDS.</summary>
+        public const float CHASING_HUDDLE_SCALE = 0.6f;
+
+        /// <summary>Seconds left in the game below which the score starts to set the tempo.</summary>
+        public const float LATE_GAME_SECONDS = 600f * CLOCK_SCALE;
+
+        // --- The depth chart -----------------------------------------------------
+
+        /// <summary>Fraction of an athlete's fatigue still there after a snap spent on the sideline.</summary>
+        public const float BENCH_FATIGUE_CARRIED = 0.35f;
+
+        /// <summary>Fatigue at which a starting defensive lineman comes off for his backup.</summary>
+        public const float ROTATE_OUT_FATIGUE_LINE = 0.45f;
+
+        /// <summary>Fatigue at which a starting back comes off for his backup.</summary>
+        public const float ROTATE_OUT_FATIGUE_BACK = 0.50f;
+
+        /// <summary>Fatigue at which a starting receiver, tight end or linebacker comes off.</summary>
+        public const float ROTATE_OUT_FATIGUE_SKILL = 0.65f;
+
+        /// <summary>Fatigue at which a starting corner or safety comes off.</summary>
+        public const float ROTATE_OUT_FATIGUE_SECONDARY = 0.80f;
+
+        /// <summary>A rotated-out starter goes back in once his fatigue is down to this.</summary>
+        public const float ROTATE_BACK_FATIGUE = 0.10f;
+
+        /// <summary>How much worse, on every trait, a backup is than the starter's draw.</summary>
+        public const float BACKUP_TRAIT_PENALTY = 0.25f;
+
+        /// <summary>How much worse the third man on the depth chart is.</summary>
+        public const float RESERVE_TRAIT_PENALTY = 0.5f;
+
+        // --- Injuries --------------------------------------------------------------
+
+        /// <summary>
+        /// Chance a tackle hurts the ball carrier, at a full-speed hit. About a
+        /// hundred tackles a game make roughly one man hurt a game, most of them
+        /// back after a few snaps.
+        /// </summary>
+        public const float INJURY_CHANCE_CARRIER = 0.008f;
+
+        /// <summary>Chance a tackle hurts the tackler, at a full-speed hit.</summary>
+        public const float INJURY_CHANCE_TACKLER = 0.003f;
+
+        /// <summary>Closing speed, m/s, at which a hit carries the full injury chance.</summary>
+        public const float INJURY_FULL_CLOSING_SPEED = 8f;
+
+        /// <summary>The share of the full chance a gentle tackle still carries.</summary>
+        public const float INJURY_HIT_FLOOR = 0.3f;
+
+        /// <summary>Share of injuries that end the man's game.</summary>
+        public const float INJURY_OUT_FOR_GAME_SHARE = 0.25f;
+
+        /// <summary>Snaps a man who is only shaken up misses, at least.</summary>
+        public const int INJURY_MIN_PLAYS = 3;
+
+        /// <summary>Snaps a man who is only shaken up misses, at most.</summary>
+        public const int INJURY_MAX_PLAYS = 15;
+
+        // --- Pre-snap fouls --------------------------------------------------------
+
+        /// <summary>Per snap: the offense is not set legally (seven on the line, no one covered up).</summary>
+        public const float ILLEGAL_FORMATION_CHANCE = 0.005f;
+
+        /// <summary>Per snap: two men moving at once, or not set a full second.</summary>
+        public const float ILLEGAL_SHIFT_CHANCE = 0.002f;
+
+        /// <summary>Per snap: twelve on the field, either side (usually the defense, on a substitution).</summary>
+        public const float TOO_MANY_MEN_CHANCE = 0.002f;
+
+        /// <summary>
+        /// The visiting offense's false starts and delays in a loud stadium, as a
+        /// multiple of the quiet rate (1 + this).
+        /// </summary>
+        public const float CROWD_NOISE_GAIN = 0.6f;
+
+        /// <summary>Further multiple on a third or fourth down, when the crowd is loudest.</summary>
+        public const float LOUD_DOWN_GAIN = 0.3f;
+
+        /// <summary>The share of a team's Discipline profile that moves its pre-snap fouls.</summary>
+        public const float TEAM_DISCIPLINE_WEIGHT = 0.4f;
+
+        // --- The head coach ----------------------------------------------------
+
+        /// <summary>
+        /// Yards to go on fourth down that one full point of coach Aggression adds
+        /// to the distance he will go for it from (or takes away, for a cautious one).
+        /// </summary>
+        public const float AGGRESSION_FOURTH_DOWN_YARDS = 1.5f;
+
+        /// <summary>How far one full point of a team's PassLean moves its pass share on a normal down.</summary>
+        public const float PASS_LEAN_SHARE = 0.12f;
+
+        // --- The QB challenge's offense-only drill ------------------------------
+
+        /// <summary>Own yard line the arcade game's first drive starts from, with no kickoff (Systems_GameLength.Arcade).</summary>
+        public const float DRILL_START_YARD_LINE = 25f;
+
+        /// <summary>
+        /// The arcade game's dead-ball hold around the player's own snaps: long
+        /// enough to read what the play earned, short enough to keep a two-minute
+        /// game moving. The clock runs through it (TickDrillClock). Between the
+        /// computer's snaps there is none.
+        /// </summary>
+        public const int DRILL_DEAD_BALL_TICKS = 40;
+
+        /// <summary>
+        /// The drill is casual practice, not a contest of equals: the player's
+        /// team plays this far above its drawn traits (Systems_PlayerTraits, each
+        /// in [-1, 1]) and the computer's defense this far below — surer throws
+        /// and hands, a few more broken tackles, a slightly slower pursuit.
+        /// Set from scripted playthroughs at human pace (2026-12-10): with no edge
+        /// a two-minute game held one first down and passes gained two yards.
+        /// </summary>
+        public const float DRILL_TRAIT_EDGE = 0.6f;
     }
 }

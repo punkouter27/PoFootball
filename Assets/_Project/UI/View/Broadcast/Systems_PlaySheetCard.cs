@@ -163,7 +163,7 @@ namespace PoFootball.Views
                 _prompt.text = sheetUp
                     ? (_control.SelectedCard < 0
                         ? $"{DownText()} · PICK A PLAY"
-                        : $"{_control.Hand[_control.SelectedCard].Name} · TAP THE FIELD TO HIKE")
+                        : $"{_control.Hand[_control.SelectedCard].Name} · HIKE!")
                     : hintUp ? HintText() : string.Empty;
             }
         }
@@ -201,9 +201,11 @@ namespace PoFootball.Views
 
             Systems_IPlayerHandle mate = hovered >= 0 && _registry != null ? _registry.Get(hovered) : null;
 
+            // Short enough for a portrait phone's width, in the order a down
+            // needs them: throw or hand off, then run.
             _hint = mate == null || mate.Role == Systems_PlayerRole.OffensiveLine
-                ? "TAP: RUN THERE · DOUBLE-TAP: PASS THERE"
-                : $"TAP: BALL TO {Systems_DisplayText.RoleTag(mate.Role)} · DOUBLE-TAP: PASS";
+                ? "TAP RECEIVER: PASS · TAP BACK: HAND OFF · DRAG: RUN"
+                : $"TAP: BALL TO {Systems_DisplayText.RoleTag(mate.Role)}";
 
             return _hint;
         }

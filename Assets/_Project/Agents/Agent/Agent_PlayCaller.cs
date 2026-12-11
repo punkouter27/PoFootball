@@ -86,6 +86,22 @@ namespace PoFootball.Agents
             bool isInFieldGoalRange,
             Func<float> nextUnit)
         {
+            return Choose(down, yardsToGo, yardsToGoal, isInFieldGoalRange, nextUnit, default);
+        }
+
+        /// <summary>
+        /// The same judgement with the head coach in it (revision 19): a team that
+        /// leans on the pass calls fewer runs on early downs. A neutral coach is
+        /// exactly the call above.
+        /// </summary>
+        internal static Systems_PlayCall Choose(
+            int down,
+            float yardsToGo,
+            float yardsToGoal,
+            bool isInFieldGoalRange,
+            Func<float> nextUnit,
+            Systems_TeamProfile coach)
+        {
             // On fourth down the kick was decided before the snap (ChooseKick); a
             // play called now is going for it.
             if (down >= Systems_GameRules.DOWNS_PER_SERIES)
@@ -123,7 +139,10 @@ namespace PoFootball.Agents
             // is the wrong axis. The down is what a real offense calls from, and
             // running on early downs is what actually moves the chains here, because
             // a run gains ground every time and a pass gains ten or nothing.
-            return nextUnit() < RunShareFor(down)
+            float runShare = UnityEngine.Mathf.Clamp(
+                RunShareFor(down) - (coach.PassLean * Systems_GameRules.PASS_LEAN_SHARE), 0.1f, 0.9f);
+
+            return nextUnit() < runShare
                 ? Handoff(nextUnit)
                 : Systems_PlayCall.Pass;
         }
@@ -197,6 +216,25 @@ namespace PoFootball.Agents
             float yardsToGoal,
             bool isInFieldGoalRange)
         {
+            return ChooseKick(down, yardsToGo, yardsToGoal, isInFieldGoalRange, default);
+        }
+
+        /// <summary>
+        /// The fourth-down call with the head coach in it (revision 19): an
+        /// aggressive one goes for it from further out, and not only in short
+        /// yardage; a cautious one punts on fourth and two.
+        /// </summary>
+        internal static Systems_PlayCall ChooseKick(
+            int down,
+            float yardsToGo,
+            float yardsToGoal,
+            bool isInFieldGoalRange,
+            Systems_TeamProfile coach)
+        {
+            float goForItYards = UnityEngine.Mathf.Max(
+                SNEAK_YARDS,
+                SHORT_YARDAGE_YARDS + (coach.Aggression * Systems_GameRules.AGGRESSION_FOURTH_DOWN_YARDS));
+
             if (down < Systems_GameRules.DOWNS_PER_SERIES)
             {
                 return Systems_PlayCall.None;
@@ -204,14 +242,15 @@ namespace PoFootball.Agents
 
             // Inside field-goal range, take the points unless it is short enough to
             // be a formality.
-            if (isInFieldGoalRange && yardsToGo > SNEAK_YARDS)
+            if (isInFieldGoalRange && yardsToGo > SNEAK_YARDS
+                && !(coach.Aggression >= 0.5f && yardsToGo <= goForItYards))
             {
                 return Systems_PlayCall.FieldGoal;
             }
 
             // Short, or close enough to the goal line that a punt would gain almost
             // nothing: go for it.
-            if (yardsToGo <= SHORT_YARDAGE_YARDS || yardsToGoal <= RED_ZONE_YARDS)
+            if (yardsToGo <= goForItYards || yardsToGoal <= RED_ZONE_YARDS)
             {
                 return Systems_PlayCall.None;
             }

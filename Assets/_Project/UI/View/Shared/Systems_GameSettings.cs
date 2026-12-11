@@ -25,7 +25,9 @@ namespace PoFootball.Views
     {
         private const string SEED_FIXED_KEY = "PoFootball.Game.SeedFixed";
         private const string SEED_KEY = "PoFootball.Game.Seed";
-        private const string QB_CHALLENGE_BEST_KEY = "PoFootball.QbChallenge.Best";
+        // A new key with the arcade score (Systems_ChallengeScoreModel): a best
+        // kept in touchdowns-and-kicks points would be beaten by the first drive.
+        private const string QB_CHALLENGE_BEST_KEY = "PoFootball.QbChallenge.ArcadeBest";
         private const string AI_TIER_KEY = "PoFootball.Game.AiTier";
 
         private const uint DEFAULT_SEED = 1u;
@@ -71,7 +73,7 @@ namespace PoFootball.Views
             }
         }
 
-        /// <summary>The most points the human has scored in one QB challenge.</summary>
+        /// <summary>The most arcade points the human has scored in one QB challenge.</summary>
         public static int QbChallengeBest => PlayerPrefs.GetInt(QB_CHALLENGE_BEST_KEY, 0);
 
         /// <summary>

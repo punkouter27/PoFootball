@@ -313,12 +313,13 @@ namespace PoFootball.Tests
 
         // --- Game length --------------------------------------------------------------
 
-        private void TheQbChallenge_IsOneThreeMinutePeriodWithNoOvertime()
+        private void TheQbChallenge_IsOneTwoMinuteArcadePeriodWithNoOvertime()
         {
             Systems_GameModel game = new Systems_GameModel(Systems_GameLength.QbChallenge);
             game.KickOff(Systems_TeamId.Home, 0f);
 
-            Assert.That(game.SecondsRemaining, Is.EqualTo(180f));
+            Assert.That(game.SecondsRemaining, Is.EqualTo(120f));
+            Assert.That(game.Length.Arcade, Is.True);
             Assert.That(game.Length.Periods, Is.EqualTo(1));
             Assert.That(game.Length.HasOvertime, Is.False);
             Assert.That(game.Length.HalftimeAfter, Is.Zero);
@@ -332,6 +333,7 @@ namespace PoFootball.Tests
             Assert.That(game.Length.Periods, Is.EqualTo(Systems_GameRules.QUARTER_COUNT));
             Assert.That(game.Length.HalftimeAfter, Is.EqualTo(2));
             Assert.That(game.Length.HasOvertime, Is.True);
+            Assert.That(game.Length.Arcade, Is.False);
         }
 
         private static bool IsShort(Systems_Route route)
@@ -374,7 +376,7 @@ namespace PoFootball.Tests
             ThePlayCeiling_IsTheTrainersUnlessRaised_AndResetsEveryEpisode();
             TheHuman_SteersOnlyHisOwnBallCarrier_OnHisOwnDown();
             ClicksPicksAndActions_AreTakenOnce();
-            TheQbChallenge_IsOneThreeMinutePeriodWithNoOvertime();
+            TheQbChallenge_IsOneTwoMinuteArcadePeriodWithNoOvertime();
             TheStandardGame_IsUnchanged();
         }
     }

@@ -9,14 +9,16 @@ namespace PoFootball.Models
     /// Flight is straight-line at constant speed across the plane: a thrown ball is
     /// either caught or ruled incomplete when it runs out of flight time.
     ///
-    /// <see cref="Height"/> IS PRESENTATION ONLY FOR A PASS. The simulation is 2D
-    /// and catching, interception and the incompletion rule all measure plane
-    /// distance and none of them read the height of a thrown ball. It exists so a
-    /// pass reads as going OVER the players between thrower and receiver instead of
-    /// sliding through them, which in a top-down view is otherwise impossible to see.
-    /// The one exception is the QB challenge's pass to a spot (ThrowToSpot): the
-    /// human threw it at the grass, not at a man, so whether it is over a head is
-    /// the whole of who can catch it, and the height decides that.
+    /// A PASS HAS A REAL HEIGHT SINCE REVISION 19 (<see cref="ArcHeight"/>, relative
+    /// to the hands). Through revision 18 <see cref="Height"/> was drawn but never
+    /// read, so a deep ball could be intercepted by a linebacker it was sailing
+    /// over. Now Systems_BallSystem throws each pass with the climb that brings it
+    /// back to hand height at the lead point, lets nobody catch it out of reach,
+    /// lets a defensive lineman bat it, and rules it incomplete on the turf.
+    /// <see cref="Height"/> stays the drawn arc, never below zero. The QB
+    /// challenge's pass to a spot (ThrowToSpot) keeps its own rule: the human
+    /// threw it at the grass, not at a man, so whether it is over a head is the
+    /// whole of who can catch it.
     ///
     /// A KICKED BALL IS DIFFERENT, and that is revision 14. A punt that hangs four
     /// seconds is not catchable for most of those four seconds, and whether a field
@@ -72,10 +74,32 @@ namespace PoFootball.Models
         public int PossessionEpoch { get; private set; }
 
         /// <summary>
-        /// Metres above the turf. Zero unless a pass or kick is in the air.
-        /// Presentation only for a pass; real for a kick — see the class summary.
+        /// Metres above the turf. Zero unless a pass or kick is in the air. For a
+        /// pass this is the drawn arc, never below zero; the real one is
+        /// <see cref="ArcHeight"/>.
         /// </summary>
         public float Height { get; private set; }
+
+        /// <summary>
+        /// A forward pass's height relative to the hands it left — and the hands
+        /// that meet it, which are at the same height (revision 19). Below zero
+        /// once it has dropped past them. Real: Systems_BallSystem lets nobody
+        /// catch a ball over his reach or at his shoelaces, and a ball that
+        /// reaches the turf is incomplete.
+        /// </summary>
+        public float ArcHeight { get; private set; }
+
+        /// <summary>
+        /// The wind's push on the ball in flight, m/s² across the turf (revision
+        /// 19). Zero unless Systems_BallSystem set one for this throw or kick.
+        /// </summary>
+        public Vector2 Drift { get; private set; }
+
+        /// <summary>Sets the wind's push for the flight just launched. Cleared by the next throw, kick or catch.</summary>
+        public void SetDrift(Vector2 acceleration)
+        {
+            Drift = acceleration;
+        }
 
         /// <summary>
         /// Vertical speed of the third axis, integrated by AdvanceFlight. Held here
@@ -115,6 +139,8 @@ namespace PoFootball.Models
             FlightTicks = 0;
             ThrowerId = -1;
             Height = 0f;
+            ArcHeight = 0f;
+            Drift = Vector2.zero;
             VerticalVelocity = 0f;
         }
 
@@ -152,8 +178,22 @@ namespace PoFootball.Models
             // flat and a deep ball climbs — the arc reads as the throw it belongs to
             // rather than every pass rainbowing identically.
             Height = 0f;
+            ArcHeight = 0f;
+            Drift = Vector2.zero;
             VerticalVelocity = velocity.magnitude * Systems_SimConstants.PASS_LOFT_RATIO;
             HasLandingSpot = false;
+        }
+
+        /// <summary>
+        /// A forward pass thrown with the climb Systems_BallSystem solved for it:
+        /// the one that brings it back to hand height where the receiver is meant
+        /// to meet it (revision 19).
+        /// </summary>
+        public void Throw(
+            int throwerId, Vector2 origin, Vector2 velocity, Systems_PassKind kind, float verticalSpeed)
+        {
+            Throw(throwerId, origin, velocity, kind);
+            VerticalVelocity = verticalSpeed;
         }
 
         /// <summary>
@@ -208,11 +248,14 @@ namespace PoFootball.Models
             PossessingSide = side;
             PossessionEpoch++;
             Height = Systems_SimConstants.KICK_LAUNCH_HEIGHT;
+            ArcHeight = 0f;
+            Drift = Vector2.zero;
             VerticalVelocity = verticalSpeed;
         }
 
         public void AdvanceFlight(float deltaTime)
         {
+            Velocity += Drift * deltaTime;
             Position += Velocity * deltaTime;
             FlightTicks++;
 
@@ -231,7 +274,8 @@ namespace PoFootball.Models
             }
 
             VerticalVelocity -= Systems_SimConstants.PASS_GRAVITY * deltaTime;
-            Height = Mathf.Max(0f, Height + (VerticalVelocity * deltaTime));
+            ArcHeight += VerticalVelocity * deltaTime;
+            Height = Mathf.Max(0f, ArcHeight);
         }
 
         public void MarkIncomplete()
@@ -239,6 +283,8 @@ namespace PoFootball.Models
             State = Systems_BallState.Incomplete;
             Velocity = Vector2.zero;
             Height = 0f;
+            ArcHeight = 0f;
+            Drift = Vector2.zero;
             VerticalVelocity = 0f;
         }
 
@@ -254,6 +300,8 @@ namespace PoFootball.Models
             Velocity = velocity;
             FlightTicks = 0;
             Height = 0f;
+            ArcHeight = 0f;
+            Drift = Vector2.zero;
             VerticalVelocity = 0f;
             PossessingSide = impetusSide;
             PossessionEpoch++;

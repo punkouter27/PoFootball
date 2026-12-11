@@ -24,7 +24,8 @@ namespace PoFootball.Tests
                 Is.EqualTo(Systems_SimSpeedSystem.FAST_FORWARD_SCALE));
             Assert.That(Systems_SimSpeedSystem.ScaleFor(0.5f, false, true),
                 Is.EqualTo(Systems_SimSpeedSystem.FAST_FORWARD_SCALE));
-            Assert.That(Systems_SimSpeedSystem.ScaleFor(8f, false, true), Is.EqualTo(8f));
+            float aboveTheFloor = Systems_SimSpeedSystem.FAST_FORWARD_SCALE * 1.6f;
+            Assert.That(Systems_SimSpeedSystem.ScaleFor(aboveTheFloor, false, true), Is.EqualTo(aboveTheFloor));
             Assert.That(Systems_SimSpeedSystem.ScaleFor(2f, false, false), Is.EqualTo(2f));
         }
 

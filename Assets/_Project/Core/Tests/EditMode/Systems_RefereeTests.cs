@@ -330,7 +330,10 @@ namespace PoFootball.Tests
             receiver.Position = new Vector2(0f, 20f);
 
             StubPlayer safety = (StubPlayer)_registry.Get(20);
-            safety.Position = new Vector2(0f, 6f);
+            // On the receiver's hip, where the ball comes back down to hands
+            // (revision 19): six yards out, a pass to a man twenty out is over
+            // everyone's head.
+            safety.Position = new Vector2(0f, 17f);
 
             _ballSystem.Throw(_quarterback, Vector2.up, 0f);
 
@@ -565,7 +568,10 @@ namespace PoFootball.Tests
             receiver.Position = new Vector2(0f, 20f);
 
             StubPlayer safety = (StubPlayer)_registry.Get(20);
-            safety.Position = new Vector2(0f, 6f);
+            // On the receiver's hip, where the ball comes back down to hands
+            // (revision 19): six yards out, a pass to a man twenty out is over
+            // everyone's head.
+            safety.Position = new Vector2(0f, 17f);
 
             _ballSystem.Throw(_quarterback, Vector2.up, 0f);
 
@@ -994,7 +1000,10 @@ namespace PoFootball.Tests
             receiver.Position = new Vector2(0f, 20f);
 
             StubPlayer safety = (StubPlayer)_registry.Get(20);
-            safety.Position = new Vector2(0f, 6f);
+            // On the receiver's hip, where the ball comes back down to hands
+            // (revision 19): six yards out, a pass to a man twenty out is over
+            // everyone's head.
+            safety.Position = new Vector2(0f, 17f);
 
             _ballSystem.Throw(_quarterback, Vector2.up, 0f);
             RunUntilTheBallIsDown();
@@ -1192,7 +1201,10 @@ namespace PoFootball.Tests
 
             Player(6).Position = new Vector2(0f, 20f);
             StubPlayer safety = Player(20);
-            safety.Position = new Vector2(0f, 6f);
+            // On the receiver's hip, where the ball comes back down to hands
+            // (revision 19): six yards out, a pass to a man twenty out is over
+            // everyone's head.
+            safety.Position = new Vector2(0f, 17f);
 
             _ballSystem.Throw(_quarterback, Vector2.up, 0f);
 
@@ -1222,7 +1234,10 @@ namespace PoFootball.Tests
 
             Player(6).Position = new Vector2(0f, 20f);
             StubPlayer safety = Player(20);
-            safety.Position = new Vector2(0f, 6f);
+            // On the receiver's hip, where the ball comes back down to hands
+            // (revision 19): six yards out, a pass to a man twenty out is over
+            // everyone's head.
+            safety.Position = new Vector2(0f, 17f);
 
             _ballSystem.Throw(_quarterback, Vector2.up, 0f);
 

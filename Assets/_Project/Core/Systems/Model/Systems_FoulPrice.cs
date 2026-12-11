@@ -51,7 +51,8 @@ namespace PoFootball.Models
                 if (passCompleted
                     && (type == Systems_FoulType.OffensivePassInterference
                         || type == Systems_FoulType.OffensiveHolding
-                        || type == Systems_FoulType.IllegalBlockInTheBack))
+                        || type == Systems_FoulType.IllegalBlockInTheBack
+                        || type == Systems_FoulType.IneligibleDownfield))
                 {
                     cost += Systems_SimConstants.COMPLETION_REWARD;
                 }
