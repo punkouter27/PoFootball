@@ -16,6 +16,7 @@
 - Before committing/pushing: `git fetch origin && git rebase --autostash origin/master`.
 - Stage only your own files (`git add <paths>`), never `git add -A`.
 - One Unity instance at a time; close Editor before batch runs.
+- **Agent rules:** Only run tests related to recently changed functionality — never run ALL tests. Always ask 3 follow-up questions on the work just done. Any answer over 100 words must include a simple TL;DR of 20 words or less.
 
 ## Verify
 
