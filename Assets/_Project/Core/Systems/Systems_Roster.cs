@@ -137,11 +137,21 @@ namespace PoFootball.Systems
 
             Systems_PlayerTraits traits = _traits[team, slotIndex, _depthIn[team, slotIndex]];
 
-            // The drill's edge (UseVariant): the player's own side a step up, the
-            // computer's defense a step down.
+            // The arcade edge (UseVariant): the player's own side a step up, the
+            // computer's a step down — except the player's arm and hands, which
+            // are left as drawn, so the pass is not the only play worth calling
+            // (DRILL_PASS_COVERAGE_SCALE).
             if (_drillEdge != 0f)
             {
-                return traits.Shifted((Systems_TeamId)team == Systems_TeamId.Home ? _drillEdge : -_drillEdge);
+                if ((Systems_TeamId)team != Systems_TeamId.Home)
+                {
+                    return traits.Shifted(-_drillEdge);
+                }
+
+                Systems_PlayerTraits up = traits.Shifted(_drillEdge);
+                return new Systems_PlayerTraits(
+                    up.Speed, up.Strength, up.Agility, up.Discipline,
+                    traits.Accuracy, traits.Hands, up.Tackling);
             }
 
             return traits;

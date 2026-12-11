@@ -202,9 +202,10 @@ namespace PoFootball.Views
             Systems_IPlayerHandle mate = hovered >= 0 && _registry != null ? _registry.Get(hovered) : null;
 
             // Short enough for a portrait phone's width, in the order a down
-            // needs them: throw or hand off, then run.
+            // needs them: throw or hand off, then run. A run card hands off by
+            // itself (Agent_FootballPlayer.HumanQuarterback).
             _hint = mate == null || mate.Role == Systems_PlayerRole.OffensiveLine
-                ? "TAP RECEIVER: PASS · TAP BACK: HAND OFF · DRAG: RUN"
+                ? "TAP RECEIVER: PASS · RUNS HAND OFF · DRAG: STEER"
                 : $"TAP: BALL TO {Systems_DisplayText.RoleTag(mate.Role)}";
 
             return _hint;

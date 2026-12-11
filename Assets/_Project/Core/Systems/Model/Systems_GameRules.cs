@@ -416,5 +416,38 @@ namespace PoFootball.Models
         /// a two-minute game held one first down and passes gained two yards.
         /// </summary>
         public const float DRILL_TRAIT_EDGE = 0.6f;
+
+        // --- Arcade balance: pass defense up, the run game open -----------------
+
+        /// <summary>
+        /// On the player's throws, a defender counts as this many times closer to
+        /// the ball than he is when the break-up is rolled (Systems_BallSystem):
+        /// coverage contests from PASS_BREAKUP_RADIUS times this, and harder up
+        /// close. With the led tap-a-receiver pass every throw was open enough;
+        /// passing carried the arcade game alone and no one ran the ball. Works
+        /// with the coverage shells the defense plays on his snaps
+        /// (Systems_QbChallengeSystem): 1.7 on top of them held passes to 28%,
+        /// 1.3 gave back 11 yards an attempt.
+        /// </summary>
+        public const float DRILL_PASS_COVERAGE_SCALE = 1.5f;
+
+        /// <summary>
+        /// On the player's runs (no forward pass thrown on the down), the chance a
+        /// hit or a wrap-up that would have held is slipped anyway
+        /// (Systems_Referee.RunnerSlips): the scripted blocking leaves a back
+        /// meeting tacklers near the line, and this is what lets a well-picked run
+        /// get through them. 0.4 still left a handed-off back at half a yard a
+        /// carry; tacklers swarm, and each one is another roll.
+        /// </summary>
+        public const float DRILL_RUN_ESCAPE_CHANCE = 0.75f;
+
+        /// <summary>
+        /// Physics ticks (1 s) the computer's defense keeps playing the pass
+        /// after the ball is handed to a back on the player's snap: every man holds
+        /// his ground, the line engaged and the rest in their drops
+        /// (Agent_FootballPlayer's DefensiveTarget). 0.6 s gave 1.7 yards a carry. The beat a run needs to reach the line; without it
+        /// a handed-off back was met in the backfield on most carries.
+        /// </summary>
+        public const int DRILL_RUN_READ_TICKS = 50;
     }
 }

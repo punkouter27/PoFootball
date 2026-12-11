@@ -420,9 +420,12 @@ namespace PoFootball.Agents
         /// <summary>
         /// How much farther than HANDOFF_RADIUS a back may be when the human clicks
         /// him for the handoff to count: the designated back then closes the rest,
-        /// as on any handoff (TargetPoint's mesh branch).
+        /// as on any handoff (TargetPoint's mesh branch). Five, not one: a phone
+        /// player taps the back the moment the ball is snapped, while an I-form
+        /// tailback is still six metres deep, and a one-metre reach turned that
+        /// tap into a pitch caught behind the line instead of the handoff he asked for.
         /// </summary>
-        private const float HUMAN_HANDOFF_REACH_METRES = 1f;
+        private const float HUMAN_HANDOFF_REACH_METRES = 5f;
 
         /// <summary>
         /// Flight ticks before a scripted defender breaks for where the human's pass
@@ -2675,6 +2678,19 @@ namespace PoFootball.Agents
 
             if (mate == null)
             {
+                // A RUN CARD HANDS OFF BY ITSELF. He picked the halfback dive: the
+                // halfback gets the ball at the mesh (Systems_BallSystem.TryHandoff)
+                // and he steers the runner, with no tap on a back to get right
+                // first. Only a designed handoff — a keeper or a pass card is still
+                // his to play.
+                if (!latched && _play.Kind.HasLiveCall()
+                    && Systems_Formation.HandoffSlotOf(_play.Design.Call) >= 0
+                    && Position.y <= _play.LineOfScrimmageY)
+                {
+                    discreteActions[PLAY_CALL_BRANCH] = (int)_play.Design.Call;
+                    return;
+                }
+
                 if (!latched && _play.Kind.HasLiveCall() && Position.y > _play.LineOfScrimmageY)
                 {
                     discreteActions[PLAY_CALL_BRANCH] = (int)Systems_PlayCall.KeepQuarterback;
@@ -2862,6 +2878,19 @@ namespace PoFootball.Agents
                 return InterceptOf(carrier);
             }
 
+            // THE QB CHALLENGE'S DEFENSE READS PASS FIRST (DRILL_RUN_READ_TICKS).
+            // On the player's snaps it sits in a coverage shell, and for a moment
+            // after the handoff it plays the pass it is set for: every man holds
+            // his ground — the line engaged, the rest in their drops. Without that
+            // beat the line broke for the back the tick he had the ball and met
+            // him in the backfield on most carries; sent at the quarterback
+            // instead, it ran straight through the back's path to him.
+            if (IsReadingPassOnHumanRun(carrier))
+            {
+                _settleRadius = ZONE_SETTLE_RADIUS;
+                return position;
+            }
+
             switch (_role)
             {
                 case Systems_PlayerRole.DefensiveLine:
@@ -2882,6 +2911,42 @@ namespace PoFootball.Agents
                     return InterceptOf(carrier);
             }
         }
+
+        /// <summary>
+        /// True for DRILL_RUN_READ_TICKS after the ball is handed or pitched to a
+        /// back on the human's own snap (Systems_HumanControlModel.HumanOnOffense).
+        /// Never in training or any computer-only game, where no snap is a human's.
+        /// </summary>
+        private bool IsReadingPassOnHumanRun(Systems_IPlayerHandle carrier)
+        {
+            if (_humanControl == null || !_humanControl.HumanOnOffense || _registry == null)
+            {
+                return false;
+            }
+
+            if (_runReadEpisode != _play.EpisodeIndex)
+            {
+                _runReadEpisode = _play.EpisodeIndex;
+                _runReadHandoffTick = -1;
+            }
+
+            if (carrier.Id == Systems_Formation.QUARTERBACK_SLOT_INDEX
+                || carrier.Id >= Systems_FormationBook.SLOTS_PER_SIDE
+                || _play.ForwardPassThrown)
+            {
+                return false;
+            }
+
+            if (_runReadHandoffTick < 0)
+            {
+                _runReadHandoffTick = _play.PhysicsTick;
+            }
+
+            return _play.PhysicsTick - _runReadHandoffTick < Systems_GameRules.DRILL_RUN_READ_TICKS;
+        }
+
+        private int _runReadEpisode = -1;
+        private int _runReadHandoffTick = -1;
 
         /// <summary>
         /// Where to run to actually MEET the carrier, rather than where he is now.

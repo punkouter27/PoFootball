@@ -692,7 +692,7 @@ PlayerSettings:
   webGLShowDiagnostics: 0
   webGLDataCaching: 1
   webGLDebugSymbols: 0
-  webGLEmscriptenArgs: --bind
+  webGLEmscriptenArgs: 
   webGLModulesDirectory: 
   webGLTemplate: PROJECT:PoFootball
   webGLAnalyzeBuildSize: 0
@@ -716,7 +716,7 @@ PlayerSettings:
   webEnableSubmoduleStrippingCompatibility: 0
   webProgressiveAssetLoading: 0
   scriptingDefineSymbols:
-    Android: APP_UI_EDITOR_ONLY;SENTIS_ANALYTICS_ENABLED;UNITY_MCP_DEPS_38
+    Android: APP_UI_EDITOR_ONLY;SENTIS_ANALYTICS_ENABLED;UNITY_MCP_READY;UNITY_MCP_DEPS_38
     EmbeddedLinux: UNITY_MCP_READY;UNITY_MCP_DEPS_38
     GameCoreScarlett: UNITY_MCP_READY;UNITY_MCP_DEPS_38
     GameCoreXboxOne: UNITY_MCP_READY;UNITY_MCP_DEPS_38
@@ -730,7 +730,7 @@ PlayerSettings:
     Server: UNITY_MCP_READY;UNITY_MCP_DEPS_38
     Standalone: APP_UI_EDITOR_ONLY;UNITY_MCP_READY;UNITY_MCP_DEPS_38
     VisionOS: UNITY_MCP_READY;UNITY_MCP_DEPS_38
-    WebGL: APP_UI_EDITOR_ONLY;SENTIS_ANALYTICS_ENABLED;UNITY_MCP_DEPS_38
+    WebGL: APP_UI_EDITOR_ONLY;UNITY_MCP_READY;UNITY_MCP_DEPS_38
     Windows Store Apps: UNITY_MCP_READY;UNITY_MCP_DEPS_38
     XboxOne: UNITY_MCP_READY;UNITY_MCP_DEPS_38
     iPhone: UNITY_MCP_READY;UNITY_MCP_DEPS_38

@@ -18,8 +18,11 @@ namespace PoFootball.Systems
     ///
     /// Phone first, portrait: a tap on a card calls and snaps it; a tap on a
     /// receiver ahead of him is a pass led to where that man will be; a tap on a
-    /// back beside or behind him a handoff or pitch; a tap or a drag on open
-    /// grass is where the carrier runs; a double tap on grass a pass to the spot.
+    /// back beside or behind him a handoff or pitch (and a run card hands off
+    /// with no tap at all); a tap or a drag on open grass is where the carrier
+    /// runs; a double tap on grass a pass to the spot. On his snaps the defense
+    /// lines up in a coverage shell (DRILL_PASS_DEFENSE), so the run is the
+    /// open play and the throw has to be earned.
     ///
     /// Per down of his: deals nine plays from Systems_Playbook (plus the punt and,
     /// in range, the field goal on fourth down), applies the one he picks — a
@@ -59,6 +62,18 @@ namespace PoFootball.Systems
         /// fast-forward (DRILL_DEAD_BALL_TICKS).
         /// </summary>
         private int _resultHoldTicks;
+
+        /// <summary>
+        /// The fronts the defense alternates between on his snaps: the coverage
+        /// shells, each with two deep and no more than seven in the box.
+        /// </summary>
+        private static readonly Systems_DefensiveFormation[] DRILL_PASS_DEFENSE =
+        {
+            Systems_DefensiveFormation.Cover2,
+            Systems_DefensiveFormation.Nickel,
+        };
+
+        private int _humanSnaps;
         private readonly int[] _deck = new int[Systems_Playbook.Plays.Length];
 
         private Random _rng;
@@ -375,6 +390,13 @@ namespace PoFootball.Systems
             }
 
             _play.SetTickCeiling(HUMAN_TICK_CEILING);
+
+            // THE DEFENSE PLAYS THE PASS. Against his snaps it lines up in a
+            // coverage shell, never the drawn 46 or zero blitz: two deep and a
+            // light box, so the throw is contested and the run is there to be
+            // taken. Called before the coordinator asks (KICK_CALL_WINDOW_TICKS),
+            // and the first call stands (Systems_PlayModel.CallDefense).
+            _play.CallDefense((int)DRILL_PASS_DEFENSE[_humanSnaps++ % DRILL_PASS_DEFENSE.Length]);
 
             Deal();
 

@@ -403,6 +403,13 @@ namespace PoFootball.Systems
 
             float coverageMetres = Mathf.Sqrt(NearestCoverageSquared(out Systems_IPlayerHandle defender));
 
+            // The QB challenge's pass defense (DRILL_PASS_COVERAGE_SCALE): on the
+            // player's throws a defender plays closer than he stands.
+            if (_humanPass)
+            {
+                coverageMetres /= Systems_GameRules.DRILL_PASS_COVERAGE_SCALE;
+            }
+
             if (coverageMetres <= Systems_SimConstants.PASS_BREAKUP_RADIUS
                 && _skill.IsPassBrokenUp(coverageMetres, ContestScale(catcher, defender)))
             {

@@ -79,7 +79,10 @@ namespace PoFootball.Tests
             for (int attempt = 0; attempt < STEER_ATTEMPTS; attempt++)
             {
                 yield return WaitForHumanSnap(harness, 90f);
-                harness.Control.Pick(FirstCard(harness.Control, design => !design.IsKick));
+
+                // A pass card: on a run card the quarterback hands off by himself
+                // (RunCard_HandsOffWithoutATap) and is no longer the man steered.
+                harness.Control.Pick(FirstCard(harness.Control, design => design.IsPass && !design.IsKick));
                 yield return new WaitForFixedUpdate();
                 yield return new WaitForFixedUpdate();
                 harness.Control.Click(new Vector2(0f, harness.Game.LineOfScrimmageY - 5f));
@@ -120,6 +123,63 @@ namespace PoFootball.Tests
             }
 
             Assert.Inconclusive($"every one of {STEER_ATTEMPTS} downs ended before the run could be judged");
+        }
+
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator RunCard_HandsOffWithoutATap()
+        {
+            yield return StartFromTheMenu();
+
+            Harness harness = Harness.Resolve();
+
+            // A sack or a fumble at the mesh can end a down before the exchange,
+            // and a hand need not hold a handoff card: up to three downs are tried.
+            for (int attempt = 0; attempt < STEER_ATTEMPTS; attempt++)
+            {
+                yield return WaitForHumanSnap(harness, 90f);
+
+                int card = FirstCard(harness.Control,
+                    design => !design.IsKick && Systems_Formation.HandoffSlotOf(design.Call) >= 0);
+
+                if (card < 0)
+                {
+                    card = FirstCard(harness.Control, design => !design.IsKick);
+                    harness.Control.Pick(card);
+                    yield return new WaitForFixedUpdate();
+                    harness.Control.Click(new Vector2(0f, harness.Game.LineOfScrimmageY - 5f));
+                    yield return WaitUntilRealtime(() => harness.Play.Phase != Systems_PlayPhase.PreSnap, 10f);
+                    continue;
+                }
+
+                int back = Systems_Formation.HandoffSlotOf(harness.Control.Hand[card].Call);
+                harness.Control.Pick(card);
+                yield return new WaitForFixedUpdate();
+                yield return new WaitForFixedUpdate();
+
+                // The hike, and then nothing: no tap on the back.
+                harness.Control.Click(new Vector2(0f, harness.Game.LineOfScrimmageY - 5f));
+
+                yield return WaitUntilRealtime(
+                    () => harness.Play.Phase == Systems_PlayPhase.Live, 10f);
+                yield return WaitUntilRealtime(
+                    () => harness.Play.Phase != Systems_PlayPhase.Live
+                        || (harness.HumanCarrier() != null && harness.HumanCarrier().Id == back), 6f);
+
+                Systems_IPlayerHandle carrier = harness.HumanCarrier();
+
+                if (carrier == null && harness.Play.Phase != Systems_PlayPhase.Live)
+                {
+                    continue;
+                }
+
+                Assert.That(carrier, Is.Not.Null, "nobody of his had the ball on his live snap");
+                Assert.That(carrier.Id, Is.EqualTo(back),
+                    $"the run card's back (slot {back}) never got the handoff; slot {carrier.Id} had it");
+                yield break;
+            }
+
+            Assert.Inconclusive($"every one of {STEER_ATTEMPTS} downs ended before the handoff could be judged");
         }
 
         [UnityTest]

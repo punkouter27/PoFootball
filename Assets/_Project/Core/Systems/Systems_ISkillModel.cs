@@ -144,6 +144,15 @@ namespace PoFootball.Systems
         }
 
         /// <summary>
+        /// The arcade game's runner slipping a tackle that held (Systems_Referee,
+        /// DRILL_RUN_ESCAPE_CHANCE). Never, for a stub.
+        /// </summary>
+        bool IsRunnerEscape(float chance)
+        {
+            return false;
+        }
+
+        /// <summary>
         /// A defensive lineman with his hands up gets a finger on a pass going over
         /// him. One roll per pass, when one is there. Never, for a stub.
         /// </summary>
@@ -326,6 +335,11 @@ namespace PoFootball.Systems
         public bool IsPassBatted()
         {
             return _rng.NextFloat() < Systems_SimConstants.PASS_BAT_CHANCE;
+        }
+
+        public bool IsRunnerEscape(float chance)
+        {
+            return _rng.NextFloat() < chance;
         }
 
         /// <summary>

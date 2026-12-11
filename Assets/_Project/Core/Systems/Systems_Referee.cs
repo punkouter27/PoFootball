@@ -850,9 +850,10 @@ namespace PoFootball.Systems
             Systems_IPlayerHandle carrier = CurrentCarrier();
 
             if (carrier != null
-                && !_skill.IsHitTackleMade(
-                    carrier.Role, FatigueOf(tacklerId), carrier.Fatigue,
-                    TraitsOf(tacklerId), carrier.Traits))
+                && (!_skill.IsHitTackleMade(
+                        carrier.Role, FatigueOf(tacklerId), carrier.Fatigue,
+                        TraitsOf(tacklerId), carrier.Traits)
+                    || RunnerSlips()))
             {
                 return;
             }
@@ -947,10 +948,11 @@ namespace PoFootball.Systems
             // tackler reporting on this same tick finds the count short and is not
             // rolled, so a wrap-up is one roll however many men are in it.
             if (carrier != null
-                && !_skill.IsWrapUpHeld(
-                    carrier.Role, tacklers, !_bodyContactInRun,
-                    FatigueOf(tacklerId), carrier.Fatigue,
-                    TraitsOf(tacklerId), carrier.Traits))
+                && (!_skill.IsWrapUpHeld(
+                        carrier.Role, tacklers, !_bodyContactInRun,
+                        FatigueOf(tacklerId), carrier.Fatigue,
+                        TraitsOf(tacklerId), carrier.Traits)
+                    || RunnerSlips()))
             {
                 _contactRunTicks = 0;
                 _bodyContactInRun = false;
@@ -958,6 +960,18 @@ namespace PoFootball.Systems
             }
 
             CompleteTackle(tacklerId, closingSpeed);
+        }
+
+        /// <summary>
+        /// The QB challenge's run game (DRILL_RUN_ESCAPE_CHANCE): on the player's
+        /// own down, while no forward pass has been thrown, a tackle that held can
+        /// still be slipped. Never in training, where no snap is a human's.
+        /// </summary>
+        private bool RunnerSlips()
+        {
+            return _snapGate != null && _snapGate.IsHumanSnap
+                && !_play.ForwardPassThrown
+                && _skill.IsRunnerEscape(Systems_GameRules.DRILL_RUN_ESCAPE_CHANCE);
         }
 
         /// <summary>The athlete in this slot; role-average if there is none.</summary>
