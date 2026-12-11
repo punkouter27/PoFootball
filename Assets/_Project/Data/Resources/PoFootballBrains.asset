@@ -12,13 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5264aba841c6ed54ebbca638d25f13d7, type: 3}
   m_Name: PoFootballBrains
   m_EditorClassIdentifier: PoFootball.Agents::PoFootball.Agents.Agent_BrainTable
-  _contractRevision: 18
+  _contractRevision: 19
   _entries:
   - _group: 0
-    _model: {fileID: 5022602860645237092, guid: 4f8850c462c34e341b8a541c9955adc5, type: 3}
+    _model: {fileID: 5022602860645237092, guid: bd196f8e78af1b647b4223b765a9ba8d, type: 3}
   - _group: 1
-    _model: {fileID: 5022602860645237092, guid: 36197ade65d812f4cb1128981c97d679, type: 3}
+    _model: {fileID: 5022602860645237092, guid: 4cf44054ef44ec2429f128d5765c64a4, type: 3}
   - _group: 2
-    _model: {fileID: 5022602860645237092, guid: 95b0db7fc1ec391418b5a70a22108dfe, type: 3}
+    _model: {fileID: 5022602860645237092, guid: 41cdd61a28286604ab7be42b570ad7b2, type: 3}
   - _group: 3
-    _model: {fileID: 5022602860645237092, guid: 6d0e43568816f544bb68ed3b561b5203, type: 3}
+    _model: {fileID: 5022602860645237092, guid: cc74d3527f1775f41977a236d8cff6eb, type: 3}
