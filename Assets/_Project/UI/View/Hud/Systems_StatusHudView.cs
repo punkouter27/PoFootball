@@ -203,6 +203,13 @@ namespace PoFootball.Views
         private Label _fps;
         private Button _debugButton;
 
+        /// <summary>
+        /// Footer tag shown in every build while trained brains exist but are refused
+        /// (a contract revision mismatch), so a game quietly running the heuristic is
+        /// visible without opening the DEBUG sheet. See RefreshBrainWarning.
+        /// </summary>
+        private Label _brainWarning;
+
         // The RL readout (TAB / the bottom-left chip, every build): FPS, episode
         // reward, inference, curriculum stage, penalties and the training-speed
         // benchmark. See BuildRlBlock.
@@ -491,6 +498,15 @@ namespace PoFootball.Views
             {
                 bar.Add(Systems_UiTheme.Filler());
             }
+
+            // BOTTOM-CENTRE. Hidden unless the brains were refused; see RefreshBrainWarning.
+            _brainWarning = Systems_UiTheme.Text(
+                "SCRIPTED AI · TRAINED BRAINS IGNORED", Systems_UiTheme.TEXT_CAPTION,
+                Systems_UiTheme.Negative, FontStyle.Bold,
+                Systems_UiTheme.Typeface.Body);
+            _brainWarning.pickingMode = PickingMode.Ignore;
+            _brainWarning.style.display = DisplayStyle.None;
+            bar.Add(_brainWarning);
 
             // BOTTOM-RIGHT. Always reflects Application.version with no hardcoded fallback.
             Label version = Systems_UiTheme.Text(
@@ -1030,6 +1046,7 @@ namespace PoFootball.Views
             _gcWindowSeconds = 0f;
 
             RefreshFps(median);
+            RefreshBrainWarning();
 
             if (_sheetOpen)
             {
@@ -1040,6 +1057,26 @@ namespace PoFootball.Views
                     RefreshSheet(median, p99, monoHeap);
                 }
             }
+        }
+
+        /// <summary>
+        /// Shows the footer tag when every player is on the heuristic BECAUSE the
+        /// brain table was refused or is missing. An empty BrainStatus with no brains
+        /// is the Rookie tier choosing the heuristic on purpose, and stays quiet.
+        /// </summary>
+        private void RefreshBrainWarning()
+        {
+            if (_brainWarning == null)
+            {
+                return;
+            }
+
+            bool refused = _health != null
+                && _health.PlayersReported > 0
+                && _health.PlayersWithBrain == 0
+                && _health.BrainStatus.Length > 0;
+
+            _brainWarning.style.display = refused ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private void RefreshFps(float median)

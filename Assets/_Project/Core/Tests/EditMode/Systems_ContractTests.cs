@@ -473,6 +473,27 @@ namespace PoFootball.Tests
             PlayCallBranchIndexZero_DecodesToNoCallAndCannotBeLatched();
         }
 
+        /// <summary>
+        /// The shipped brain table must be stamped with the revision this code is.
+        /// A table on any other revision is refused wholesale at run time and every
+        /// player silently runs the heuristic: revision 19 shipped for a day that
+        /// way, with the table still on 18, and nothing failed. Bumping
+        /// CONTRACT_REVISION therefore has to come with a promotion against it
+        /// (Tools/promote_brain.py, then Tools > PoFootball > Build Brain Table).
+        /// </summary>
+        [Test]
+        public void ShippedBrainTable_MatchesTheCurrentContract()
+        {
+            Agent_BrainTable table = Resources.Load<Agent_BrainTable>(Agent_BrainTable.RESOURCE_PATH);
+
+            Assert.That(table, Is.Not.Null, $"no brain table at Resources/{Agent_BrainTable.RESOURCE_PATH}");
+            Assert.That(
+                table.MatchesCurrentContract, Is.True,
+                $"the shipped brain table is refused because {table.RejectionReason}, so every "
+                + "player in the game runs the heuristic. Re-promote a run trained on revision "
+                + $"{Agent_ActionContract.CONTRACT_REVISION} and rebuild the table.");
+        }
+
         [Test]
         public void Systems_Contract_Group2()
         {
