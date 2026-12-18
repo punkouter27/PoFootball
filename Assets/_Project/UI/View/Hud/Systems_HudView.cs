@@ -530,7 +530,39 @@ namespace PoFootball.Views
             _finalOverlay = BuildFinalOverlay();
             layer.Add(_finalOverlay.Root);
 
+            if (IsChallenge)
+            {
+                _challengeTip = BuildChallengeTip();
+                layer.Add(_challengeTip);
+            }
+
             RefreshScoreboard(true);
+        }
+
+        private VisualElement _challengeTip;
+
+        /// <summary>First-play onboarding hint for QB Challenge (#10), hidden after the first snap.</summary>
+        private VisualElement BuildChallengeTip()
+        {
+            VisualElement pill = new VisualElement { name = "ChallengeFirstPlayTip" };
+            pill.style.position = Position.Absolute;
+            pill.style.bottom = Length.Percent(20f);
+            pill.style.alignSelf = Align.Center;
+            pill.style.backgroundColor = new Color(0.06f, 0.09f, 0.16f, 0.88f);
+            pill.style.maxWidth = Length.Percent(92f);
+            Systems_UiTheme.SetPadding(pill, Systems_UiTheme.SPACE_S, Systems_UiTheme.SPACE_M);
+            Systems_UiTheme.SetRadius(pill, Systems_UiTheme.RADIUS);
+            Systems_UiTheme.SetBorder(pill, 1, Systems_UiTheme.Accent);
+            pill.pickingMode = PickingMode.Ignore;
+
+            Label text = Systems_UiTheme.Text(
+                "Tap receiver to pass  •  Tap grass to run  •  Double-tap to lob",
+                Systems_UiTheme.TEXT_CAPTION,
+                Systems_UiTheme.TextPrimary);
+            text.style.unityTextAlign = TextAnchor.MiddleCenter;
+            text.style.whiteSpace = WhiteSpace.Normal;
+            pill.Add(text);
+            return pill;
         }
 
         // --- Scoreboard --------------------------------------------------------
@@ -2276,6 +2308,10 @@ namespace PoFootball.Views
             _bannerOverlay.Hide();
 
             _snapDriveIndex = _game.DriveIndex;
+            if (_challengeTip != null)
+            {
+                _challengeTip.style.display = DisplayStyle.None;
+            }
         }
 
         private void OnDownResolved(Systems_DownResolvedMessage message)

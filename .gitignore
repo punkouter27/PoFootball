@@ -219,7 +219,9 @@ Tools/publish-venv/
 # Generated Unity C# project files
 /*.csproj
 
-# Local code-graph cache, capture dumps, and nested tool venvs
+# Local code-graph cache, capture dumps, ML-Agents timers, and nested tool venvs
 .aura/
 /SCREENSHOTS/
 Tools/.venv/
+Tools/__pycache__/
+Assets/ML-Agents/Timers/

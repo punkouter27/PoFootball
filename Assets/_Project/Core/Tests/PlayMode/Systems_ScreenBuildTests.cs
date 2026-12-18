@@ -148,7 +148,10 @@ namespace PoFootball.Tests
             System.Collections.Generic.List<VisualElement> all = Descendants(root);
 
             Assert.That(all, Is.Not.Empty, "the menu built no elements at all");
-            Assert.That(HasButton(all, "PLAY"), Is.True, "no PLAY button");
+            Assert.That(HasButton(all, "SIMULATION"), Is.True, "no SIMULATION button");
+            Assert.That(HasButton(all, "QB CHALLENGE"), Is.True, "no QB CHALLENGE button");
+            Assert.That(HasButton(all, "FULL-LENGTH GAME"), Is.False, "FULL-LENGTH GAME should be removed");
+            Assert.That(HasButton(all, "SETTINGS"), Is.False, "SETTINGS should be removed from menu");
             Assert.That(
                 HasLabelContaining(all, "PO FOOTBALL"), Is.True, "no wordmark");
         }
@@ -183,6 +186,10 @@ namespace PoFootball.Tests
             Assert.That(HasLabelContaining(all, "FPS"), Is.True, "no frame rate");
             Assert.That(HasButton(all, "MENU"), Is.True, "no MENU chip");
             Assert.That(
+                FindDocumentFor<Views.Systems_StatusHudView>().rootVisualElement.Q<Button>("SettingsGearButton"),
+                Is.Not.Null,
+                "no SettingsGearButton");
+            Assert.That(
                 HasLabelContaining(all, Application.version),
                 Is.True,
                 "no version stamp");
@@ -207,7 +214,7 @@ namespace PoFootball.Tests
 
             float firstLaunchY = FindButton(
                 Descendants(FindDocumentFor<Views.Systems_MenuView>().rootVisualElement),
-                "PLAY").worldBound.y;
+                "SIMULATION").worldBound.y;
 
             Views.Systems_SceneRouter.OfferSummary(new Models.Systems_GameSummary(
                 default(Models.Systems_TeamSummary), default(Models.Systems_TeamSummary)));
@@ -222,9 +229,9 @@ namespace PoFootball.Tests
                 HasLabelContaining(all, "LAST GAME"), Is.True, "the result card did not build");
 
             Assert.That(
-                FindButton(all, "PLAY").worldBound.y,
+                FindButton(all, "SIMULATION").worldBound.y,
                 Is.EqualTo(firstLaunchY).Within(1f),
-                "PLAY moved when the result card appeared");
+                "SIMULATION moved when the result card appeared");
         }
 
         /// <summary>
@@ -350,7 +357,7 @@ namespace PoFootball.Tests
 
                 Assert.That(Time.timeScale, Is.EqualTo(1f), $"lap {lap}: menu is not at 1x");
                 Assert.That(
-                    HasButton(Descendants(FindDocumentFor<Views.Systems_MenuView>().rootVisualElement), "PLAY"),
+                    HasButton(Descendants(FindDocumentFor<Views.Systems_MenuView>().rootVisualElement), "SIMULATION"),
                     Is.True, $"lap {lap}: the menu did not rebuild");
 
                 Views.Systems_SceneRouter.LoadGame();
@@ -488,17 +495,23 @@ namespace PoFootball.Tests
         }
 
         /// <summary>
-        /// One SETTINGS sheet with a tab per subject, and exactly one pane showing.
+        /// One SETTINGS sheet behind the status bar gear icon, with a tab per subject,
+        /// and exactly one pane showing.
         /// </summary>
         [UnityTest]
-        public IEnumerator Menu_SettingsAreOneTabbedSheet()
+        public IEnumerator StatusHud_SettingsAreOneTabbedSheet()
         {
             yield return LoadAndSettle("SCN_MENU");
 
-            VisualElement root = FindDocumentFor<Views.Systems_MenuView>().rootVisualElement;
+            Views.Systems_StatusHudBootstrap.SpawnInto(SceneManager.GetActiveScene());
+            yield return null;
+            yield return null;
+
+            VisualElement root = FindDocumentFor<Views.Systems_StatusHudView>().rootVisualElement;
             System.Collections.Generic.List<VisualElement> all = Descendants(root);
 
-            Assert.That(HasButton(all, "SETTINGS"), Is.True, "no SETTINGS button");
+            Button gear = root.Q<Button>("SettingsGearButton");
+            Assert.That(gear, Is.Not.Null, "no settings gear button");
             Assert.That(root.Q("SettingsTabs").childCount, Is.EqualTo(3), "the sheet is not tabbed");
 
             VisualElement soundPane = root.Q("SoundPane");

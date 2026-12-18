@@ -100,8 +100,9 @@ namespace PoFootball.Tests
                 yield return new WaitForSecondsRealtime(SETTLE_SECONDS);
                 Audit(name + " menu", failures);
 
-                Systems_UiTestKit.Press(Systems_UiTestKit.FindButton(
-                    Systems_UiTestKit.RootOf<Views.Systems_MenuView>(), "SETTINGS"));
+                Button gear = Systems_UiTestKit.RootOf<Views.Systems_StatusHudView>()
+                    .Q<Button>("SettingsGearButton");
+                Systems_UiTestKit.Press(gear);
                 yield return new WaitForSecondsRealtime(SETTLE_SECONDS);
                 Audit(name + " settings", failures);
 
@@ -162,12 +163,12 @@ namespace PoFootball.Tests
                 menuChip.worldBound.yMin, Is.GreaterThanOrEqualTo(insetUnits - 1f),
                 "the MENU chip is under the simulated cutout");
 
-            Button play = Systems_UiTestKit.FindButton(
-                Systems_UiTestKit.RootOf<Views.Systems_MenuView>(), "PLAY");
+            Button simulation = Systems_UiTestKit.FindButton(
+                Systems_UiTestKit.RootOf<Views.Systems_MenuView>(), "SIMULATION");
             Assert.That(
-                play.worldBound.yMax,
+                simulation.worldBound.yMax,
                 Is.LessThanOrEqualTo(statusRoot.worldBound.yMax - (BOTTOM_PIXELS * unitsPerPixel)),
-                "PLAY runs into the simulated gesture bar");
+                "SIMULATION runs into the simulated gesture bar");
 
             StringBuilder failures = new StringBuilder();
             Audit("notch menu", failures);

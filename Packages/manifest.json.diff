@@ -5,46 +5,38 @@
 
 {
   "dependencies": {
-    # (-) com.unity.2d.animation  # no namespace references found
-    # (-) com.unity.2d.aseprite  # no namespace references found
-    # (-) com.unity.2d.psdimporter  # no namespace references found
-    # (-) com.unity.2d.sprite  # no namespace references found
-    # (-) com.unity.2d.spriteshape  # no namespace references found
-    # (-) com.unity.2d.tilemap  # no namespace references found
-    # (-) com.unity.2d.tilemap.extras  # no namespace references found
-    # (-) com.unity.2d.tooling  # no namespace references found
-    # (-) com.unity.collab-proxy  # no namespace references found
-    # (-) com.unity.ide.rider  # no namespace references found
+    # (-) com.github-glitchenzo.nugetforunity  # no namespace references found
     # (-) com.unity.ide.visualstudio  # no namespace references found
-    # (-) com.unity.behavior  # no namespace references found
-    # (-) com.unity.cinemachine  # no namespace references found
-    # (-) com.unity.memoryprofiler  # no namespace references found
-    # (-) com.unity.performance.profile-analyzer  # no namespace references found
-    # (-) com.unity.recorder  # no namespace references found
-    # (-) com.unity.serialization  # no namespace references found
-    # (-) com.unity.splines  # no namespace references found
     # (-) com.unity.test-framework.performance  # no namespace references found
-    # (-) com.unity.multiplayer.center  # no namespace references found
-    # (-) com.unity.timeline  # no namespace references found
     # (-) com.unity.ugui  # no namespace references found
-    # (-) com.unity.visualscripting  # no namespace references found
-    # (+) com.unity.addressables  # unconditional per CLAUDE.md / rules
-    # (+) com.unity.burst  # unconditional per CLAUDE.md / rules
-    # (+) com.unity.collections  # unconditional per CLAUDE.md / rules
-    # (+) com.unity.nuget.newtonsoft-json  # unconditional per CLAUDE.md / rules
-    # (+) com.unity.inputsystem  # unconditional per CLAUDE.md / rules
-    # (+) com.unity.mathematics  # unconditional per CLAUDE.md / rules
+    # (+) com.ami.broaudio  # referenced in code  # evidence: Ami.BroAudio
+    # (+) com.cysharp.messagepipe  # referenced in code  # evidence: MessagePipe
+    # (+) com.cysharp.messagepipe.vcontainer  # referenced in code  # evidence: MessagePipe
+    # (+) com.cysharp.unitask  # referenced in code  # evidence: Cysharp.Threading.Tasks
+    # (+) com.ivanmurzak.unity.mcp  # unconditional per CLAUDE.md / rules
+    # (+) com.unity.2d.sprite  # referenced in code  # evidence: UnityEngine.U2D
+    # (+) com.unity.addressables  # referenced in code  # evidence: UnityEditor.AddressableAssets
+    # (+) com.unity.ai.inference  # referenced in code  # evidence: Unity.InferenceEngine
+    # (+) com.unity.burst  # referenced in code  # evidence: Unity.Burst
+    # (+) com.unity.cinemachine  # referenced in code  # evidence: Unity.Cinemachine
+    # (+) com.unity.collections  # referenced in code  # evidence: Unity.Collections
+    # (+) com.unity.inputsystem  # referenced in code  # evidence: UnityEngine.InputSystem
+    # (+) com.unity.mathematics  # referenced in code  # evidence: Unity.Mathematics
     # (+) com.unity.ml-agents  # referenced in code  # evidence: Unity.MLAgents
-    # (+) com.unity.render-pipelines.universal  # unconditional per CLAUDE.md / rules
+    # (+) com.unity.nuget.newtonsoft-json  # unconditional per CLAUDE.md / rules
+    # (+) com.unity.pipeline  # unconditional per CLAUDE.md / rules
+    # (+) com.unity.render-pipelines.universal  # referenced in code  # evidence: UnityEngine.Rendering, UnityEngine.Rendering.Universal
+    # (+) com.unity.shadergraph  # unconditional per CLAUDE.md / rules
+    # (+) com.unity.splines  # referenced in code  # evidence: UnityEngine.Splines
     # (+) com.unity.test-framework  # referenced in code  # evidence: UnityEngine.TestTools, NUnit.Framework
+    # (+) com.unity.visualeffectgraph  # referenced in code  # evidence: UnityEngine.VFX
+    # (+) jp.hadashikick.vcontainer  # referenced in code  # evidence: VContainer
     # (+) com.unity.modules.accessibility  # engine module — cannot remove
     # (+) com.unity.modules.adaptiveperformance  # engine module — cannot remove
-    # (+) com.unity.modules.ai  # engine module — cannot remove
     # (+) com.unity.modules.androidjni  # engine module — cannot remove
     # (+) com.unity.modules.animation  # engine module — cannot remove
     # (+) com.unity.modules.assetbundle  # engine module — cannot remove
     # (+) com.unity.modules.audio  # engine module — cannot remove
-    # (+) com.unity.modules.cloth  # engine module — cannot remove
     # (+) com.unity.modules.director  # engine module — cannot remove
     # (+) com.unity.modules.imageconversion  # engine module — cannot remove
     # (+) com.unity.modules.imgui  # engine module — cannot remove
@@ -54,12 +46,10 @@
     # (+) com.unity.modules.physics2d  # engine module — cannot remove
     # (+) com.unity.modules.physicscore2d  # engine module — cannot remove
     # (+) com.unity.modules.screencapture  # engine module — cannot remove
-    # (+) com.unity.modules.terrain  # engine module — cannot remove
-    # (+) com.unity.modules.terrainphysics  # engine module — cannot remove
+    # (+) com.unity.modules.tetgen  # engine module — cannot remove
     # (+) com.unity.modules.tilemap  # engine module — cannot remove
     # (+) com.unity.modules.ui  # engine module — cannot remove
     # (+) com.unity.modules.uielements  # engine module — cannot remove
-    # (+) com.unity.modules.umbra  # engine module — cannot remove
     # (+) com.unity.modules.unityanalytics  # engine module — cannot remove
     # (+) com.unity.modules.unitywebrequest  # engine module — cannot remove
     # (+) com.unity.modules.unitywebrequestassetbundle  # engine module — cannot remove
@@ -67,17 +57,5 @@
     # (+) com.unity.modules.unitywebrequesttexture  # engine module — cannot remove
     # (+) com.unity.modules.unitywebrequestwww  # engine module — cannot remove
     # (+) com.unity.modules.vectorgraphics  # engine module — cannot remove
-    # (+) com.unity.modules.vehicles  # engine module — cannot remove
-    # (+) com.unity.modules.video  # engine module — cannot remove
-    # (+) com.unity.modules.wind  # engine module — cannot remove
-    # (+) com.unity.modules.xr  # engine module — cannot remove
-    # (+) com.unity.pipeline  # unconditional per CLAUDE.md / rules
-    # (+) com.ivanmurzak.unity.mcp  # unconditional per CLAUDE.md / rules
-    # (+) com.coplaydev.unity-mcp  # unconditional per CLAUDE.md / rules
-    # (+) com.besty.unity-skills  # unconditional per CLAUDE.md / rules
-    # (+) com.cysharp.unitask  # referenced in code  # evidence: Cysharp.Threading.Tasks
-    # (+) jp.hadashikick.vcontainer  # referenced in code  # evidence: VContainer
-    # (+) com.cysharp.messagepipe  # referenced in code  # evidence: MessagePipe
-    # (+) com.cysharp.messagepipe.vcontainer  # referenced in code  # evidence: MessagePipe
   }
 }

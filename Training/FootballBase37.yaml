@@ -1,0 +1,151 @@
+# PoFootball -- CONTRACT_REVISION 19 (FootballBase37).
+# Targets the 6 failing Football_v06 realism metrics and the under-trained
+# DefenseCall brain (only 14,999 / 250,000 steps in football_base36):
+#   - rush YPC 2.10 (band 3.00-6.00)
+#   - yards/play 7.53 (band 4.50-6.50)
+#   - first downs/play 0.07 (band 0.15-0.45)
+#   - third-down conversion 0.10 (band 0.28-0.50)
+#   - interception rate 0.05 (band 0.01-0.04)
+#   - explosive rate 0.12 (band 0.03-0.12)
+#
+# Key upgrades over FootballBase36.yaml (all shapes identical, revision 19):
+#   1. 4-stage valid spot_lesson curriculum: RunFit(3) -> RedZone(0) -> OpenField(1) -> FullGame(2).
+#   2. DefenseCall: higher LR (5e-4), lower entropy beta (3e-2), and 500k max_steps so it moves
+#      decisively past the near-random 15k checkpoint.
+#   3. Quarterback: tighter entropy beta (2.5e-2 vs 5e-2) and 2.4M max_steps to curb forced INTs.
+#   4. Offense/Defense: slightly tighter beta (3.5e-3) for sharper lane/tackling execution.
+#
+# Cold start (init_path: null) — no backup football_base36 checkpoints were found in Azure.
+#
+# Overnight 9-hour CPU run (CUDA_VISIBLE_DEVICES=-1):
+#   .venv/Scripts/python.exe Tools/run_unattended.py --run football_base37
+#     --config Training/FootballBase37.yaml --hours 9 --num-envs 6 --stall-after 1500000 --realism-last 0
+behaviors:
+  Offense: &football_brain
+    trainer_type: poca
+    init_path: null
+
+    hyperparameters:
+      batch_size: 1024
+      buffer_size: 20480
+      learning_rate: 3.0e-4
+      beta: 3.5e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+      beta_schedule: linear
+      epsilon_schedule: linear
+
+    network_settings:
+      normalize: false            # Sensor_FootballState emits [-1, 1]; pinned by Systems_ContractTests.
+      hidden_units: 256
+      num_layers: 2
+      vis_encode_type: simple
+
+    reward_signals:
+      extrinsic:
+        gamma: 0.99               # Matches Reward_Role.TRAINER_GAMMA.
+        strength: 1.0
+
+    keep_checkpoints: 5
+    checkpoint_interval: 100000
+    max_steps: 16000000
+
+    # One whole play: (MAX_PHYSICS_TICKS 600 + PRESNAP_TICKS 20) / DECISION_PERIOD 5.
+    time_horizon: 124
+
+    summary_freq: 50000
+    threaded: false               # Deterministic ordering (UNITY_RULES section 2).
+
+  Defense:
+    <<: *football_brain
+    init_path: null
+
+  Quarterback:
+    <<: *football_brain
+    init_path: null
+    trainer_type: ppo
+    max_steps: 2400000
+    checkpoint_interval: 25000
+    hyperparameters:
+      batch_size: 256
+      buffer_size: 2048
+      learning_rate: 3.0e-4
+      beta: 2.5e-2
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 5
+      learning_rate_schedule: linear
+      beta_schedule: linear
+      epsilon_schedule: linear
+
+  DefenseCall:
+    <<: *football_brain
+    init_path: null
+    trainer_type: ppo
+    max_steps: 500000
+    checkpoint_interval: 10000
+    summary_freq: 2000
+    time_horizon: 8
+    hyperparameters:
+      batch_size: 64
+      buffer_size: 640
+      learning_rate: 5.0e-4
+      beta: 3.0e-2
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 5
+      learning_rate_schedule: linear
+      beta_schedule: linear
+      epsilon_schedule: linear
+    network_settings:
+      normalize: false
+      hidden_units: 64
+      num_layers: 2
+      vis_encode_type: simple
+
+environment_parameters:
+  spot_lesson:
+    curriculum:
+      - name: RunFit
+        completion_criteria:
+          measure: reward
+          behavior: DefenseCall
+          signal_smoothing: true
+          min_lesson_length: 1000
+          threshold: 0.20
+        value: 3.0
+      - name: RedZone
+        completion_criteria:
+          measure: reward
+          behavior: DefenseCall
+          signal_smoothing: true
+          min_lesson_length: 1000
+          threshold: 0.15
+        value: 0.0
+      - name: OpenField
+        completion_criteria:
+          measure: reward
+          behavior: DefenseCall
+          signal_smoothing: true
+          min_lesson_length: 1500
+          threshold: 0.12
+        value: 1.0
+      - name: FullGame
+        value: 2.0
+
+env_settings:
+  seed: 1
+
+engine_settings:
+  time_scale: 20
+  quality_level: 0
+  target_frame_rate: -1
+  capture_frame_rate: 60
+
+torch_settings:
+  device: cpu
+
+checkpoint_settings:
+  results_dir: results

@@ -179,6 +179,14 @@ namespace PoFootball.Models
         /// <summary>Y of the line of scrimmage for this play.</summary>
         public float LineOfScrimmageY { get; private set; }
 
+        /// <summary>X hash spot of the ball at the snap, clamped to the NFL hash band (0 = center).</summary>
+        public float LineOfScrimmageX { get; private set; }
+
+        public void SetLineOfScrimmageX(float spotX)
+        {
+            LineOfScrimmageX = spotX;
+        }
+
         /// <summary>Where the ball was ruled dead. Only meaningful once Phase is Dead.</summary>
         public Vector2 DeadBallSpot { get; private set; }
 
@@ -318,6 +326,7 @@ namespace PoFootball.Models
             Down = Mathf.Clamp(down, 1, Systems_GameRules.DOWNS_PER_SERIES);
             YardsToGo = Mathf.Max(yardsToGo, 0.1f);
             LineOfScrimmageY = lineOfScrimmageY;
+            LineOfScrimmageX = 0f;
             BallY = ballY;
             DeadBallSpot = new Vector2(0f, ballY);
 

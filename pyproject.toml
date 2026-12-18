@@ -3,6 +3,9 @@ name = "pofootball"
 version = "0.1.0"
 requires-python = ">=3.10"
 
+[project.optional-dependencies]
+publish = ["google-auth[requests]>=2.28,<3"]
+
 [dependency-groups]
 dev = ["pytest>=8.0", "ruff==0.17.6"]
 

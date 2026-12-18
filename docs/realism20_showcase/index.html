@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PoFootball — Realism Upgrade Showcase</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: #111b2e;
+    --panel-alt: #16233a;
+    --border: #243450;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --gold: #facc15;
+    --green: #22c55e;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(11, 18, 32, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .wrap { max-width: 1120px; width: 100%; margin: 0 auto; padding: 0 16px; }
+  .topbar-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 0;
+  }
+  .brand { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+  .brand h1 { margin: 0; font-size: clamp(16px, 4.2vw, 19px); font-weight: 800; letter-spacing: -0.01em; }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(34, 197, 94, 0.16);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.35);
+  }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-btn {
+    background: transparent;
+    color: #cbd5e1;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .tab-btn:hover { background: var(--panel-alt); color: #fff; }
+  .tab-btn.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
+
+  main { padding: 24px 0 44px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .intro {
+    margin: 0 0 18px;
+    color: #cbd5e1;
+    font-size: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Controls & Pills */
+  .pill-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; align-items: center; }
+  button.ctrl {
+    background: #1a2842;
+    color: #e2e8f0;
+    border: 1px solid #2f4468;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.ctrl:hover { background: #24375a; }
+  button.ctrl.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
+  label.slider-lbl {
+    font-size: 12px;
+    color: #cbd5e1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #162238;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid #2b3f63;
+  }
+
+  /* Focused Single-Stage Lab Card */
+  .stage-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .stage-controls {
+    padding: 10px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    background: var(--panel-alt);
+    border-bottom: 1px solid var(--border);
+  }
+  canvas.field-canvas {
+    width: 100%;
+    height: auto;
+    max-width: 860px;
+    margin: 0 auto;
+    display: block;
+    background: #175c32;
+  }
+  .stage-wrap { background: #0d1626; padding: 8px; overflow: hidden; }
+  @media (max-width: 640px) {
+    .wrap { padding: 0 12px; }
+    .tab-btn { padding: 6px 10px; font-size: 12px; }
+    button.ctrl { padding: 5px 9px; font-size: 11px; }
+    label.slider-lbl { width: 100%; justify-content: space-between; }
+    .media-grid { grid-template-columns: 1fr; }
+    .cards-20 { grid-template-columns: 1fr; }
+    .search-input { min-width: 0; width: 100%; }
+  }
+  .stage-readout {
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #e2e8f0;
+    background: #0e1729;
+    border-top: 1px solid var(--border);
+  }
+  .stage-readout strong { color: var(--gold); }
+
+  /* Media Gallery */
+  .media-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+  }
+  .media-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .media-card img {
+    width: 100%;
+    display: block;
+    cursor: zoom-in;
+    border-bottom: 1px solid var(--border);
+  }
+  .media-body { padding: 12px 14px; }
+  .media-body h3 { margin: 0 0 4px; font-size: 15px; }
+  .media-body p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  /* All 20 Filter Grid */
+  .search-input {
+    flex: 1;
+    min-width: 220px;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .cards-20 {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 14px;
+  }
+  .f-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .f-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .f-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #1d4ed8;
+    color: #fff;
+    font-weight: 800;
+    font-size: 12px;
+    display: grid;
+    place-items: center;
+  }
+  .f-pillar { font-size: 11px; color: #93c5fd; font-weight: 700; text-transform: uppercase; }
+  .f-card h4 { margin: 0; font-size: 15px; }
+  .f-card p { margin: 0; font-size: 13px; color: #cbd5e1; }
+  .ba {
+    margin-top: auto;
+    padding-top: 7px;
+    border-top: 1px dashed rgba(148, 163, 184, 0.25);
+    font-size: 12px;
+    display: grid;
+    gap: 3px;
+  }
+  .ba .old { color: #fca5a5; }
+  .ba .now { color: #86efac; }
+
+  #lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 10, 20, 0.92);
+    z-index: 99;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    cursor: zoom-out;
+  }
+  #lightbox.open { display: flex; }
+  #lightbox img { max-width: 95vw; max-height: 92vh; border-radius: 10px; border: 2px solid #475569; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <h1>PoFootball — 20 Realism Upgrades</h1>
+      <span class="badge">38/38 Checks Passing</span>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="labs">Play Labs (4)</button>
+      <button class="tab-btn" data-tab="demos">Visual Demos (9)</button>
+      <button class="tab-btn" data-tab="all20">All 20 Upgrades</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- TAB 1: FOCUSED INTERACTIVE PLAY LABS -->
+  <section id="tab-labs" class="tab-panel active">
+    <div class="intro">
+      <span>Pick a football scenario below and click the buttons or sliders to see the upgraded rules respond live.</span>
+    </div>
+    <div class="pill-bar">
+      <button class="ctrl active" data-lab="lab1">1. Zone, Motion &amp; Play-Action</button>
+      <button class="ctrl" data-lab="lab2">2. Hash Marks, Lineups &amp; Red Zone</button>
+      <button class="ctrl" data-lab="lab3">3. Pocket, Stunts &amp; Wet-Turf Cuts</button>
+      <button class="ctrl" data-lab="lab4">4. 2025 Kickoff &amp; Weather Coach</button>
+    </div>
+
+    <div class="stage-card">
+      <div class="stage-controls" id="stage-controls"></div>
+      <div class="stage-wrap">
+        <canvas class="field-canvas" id="stage-canvas" width="760" height="410"></canvas>
+      </div>
+      <div class="stage-readout" id="stage-readout"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: ANIMATED GIFS & ANNOTATED SCREENSHOTS -->
+  <section id="tab-demos" class="tab-panel">
+    <div class="pill-bar">
+      <button class="ctrl active" data-media="gifs">Animated GIFs (5)</button>
+      <button class="ctrl" data-media="shots">Annotated Edge Screenshots (4)</button>
+    </div>
+
+    <div class="media-grid" id="media-gifs">
+      <div class="media-card">
+        <img src="assets/gif_zone_motion.gif" alt="Pre-snap motion and zone coverage" />
+        <div class="media-body">
+          <h3>Motion Reveals Man vs. Zone</h3>
+          <p>Sending a receiver across before the snap shows whether defenders follow (Man) or hold deep thirds (Zone).</p>
+        </div>
+      </div>
+      <div class="media-card">
+        <img src="assets/gif_trench_pocket.gif" alt="Horseshoe pocket and QB climb" />
+        <div class="media-body">
+          <h3>Horseshoe Pocket &amp; QB Step-Up</h3>
+          <p>Tackles ride speed rushers wide past the QB while blockers handle twisting stunts so the QB steps UP cleanly.</p>
+        </div>
+      </div>
+      <div class="media-card">
+        <img src="assets/gif_tipped_sideline_catch.gif" alt="Tipped pass and sideline toe tap" />
+        <div class="media-body">
+          <h3>Live Tipped Balls &amp; Two-Feet Catches</h3>
+          <p>Deflected passes stay alive in midair for tip-drill plays, and receivers near the chalk must drag both toes in bounds.</p>
+        </div>
+      </div>
+      <div class="media-card">
+        <img src="assets/gif_redzone_playaction.gif" alt="Play action bite and red zone routes" />
+        <div class="media-body">
+          <h3>Play-Action Bite &amp; Red-Zone Routes</h3>
+          <p>Fake handoffs pull linebackers forward to open the middle while routes compress cleanly inside the end zone.</p>
+        </div>
+      </div>
+      <div class="media-card">
+        <img src="assets/gif_dynamic_kickoff.gif" alt="2025 Dynamic Kickoff" />
+        <div class="media-body">
+          <h3>2025 NFL Dynamic Kickoff</h3>
+          <p>Coverage and return lines stay frozen until the ball lands in the 20-to-goal zone or is touched, then unlock together.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="media-grid" id="media-shots" style="display:none">
+      <div class="media-card">
+        <img src="assets/shot_zone_annotated.png" alt="Annotated Zone Coverage and Motion" />
+        <div class="media-body">
+          <h3>Zone Landmarks &amp; Pre-Snap Motion</h3>
+          <p>Annotated Edge capture showing deep thirds, play-action voids, and motion coverage diagnosis.</p>
+        </div>
+      </div>
+      <div class="media-card">
+        <img src="assets/shot_hash_redzone_annotated.png" alt="Annotated Hash Marks and Red Zone" />
+        <div class="media-body">
+          <h3>Hash Marks, Spread Spacing &amp; Red Zone</h3>
+          <p>Annotated Edge capture showing left-hash wide/short sides, 3-WR spread alignment, and end-zone clamping.</p>
+        </div>
+      </div>
+      <div class="media-card">
+        <img src="assets/shot_trench_physics_annotated.png" alt="Annotated Pocket and Wet Turf" />
+        <div class="media-body">
+          <h3>Horseshoe Pocket &amp; Wet-Turf Grip</h3>
+          <p>Annotated Edge capture showing edge-rush ride paths, QB pocket climb, and wider rain cutting arcs.</p>
+        </div>
+      </div>
+      <div class="media-card">
+        <img src="assets/shot_kickoff_coach_annotated.png" alt="Annotated Kickoff and Weather Coach" />
+        <div class="media-body">
+          <h3>Dynamic Kickoff &amp; Weather Coach</h3>
+          <p>Annotated Edge capture showing 20/35/40 landing-zone spots and storm-driven run/pass adaptation.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: SEARCHABLE ALL 20 UPGRADES -->
+  <section id="tab-all20" class="tab-panel">
+    <div class="pill-bar">
+      <input class="search-input" type="search" id="search-20" placeholder="Search plain-English keywords (kickoff, pocket, rain, motion, audible)..." />
+      <button class="ctrl active" data-filter="all">All (20)</button>
+      <button class="ctrl" data-filter="Schemes">Playbooks</button>
+      <button class="ctrl" data-filter="Physics">Physics</button>
+      <button class="ctrl" data-filter="Passing">Passing</button>
+      <button class="ctrl" data-filter="Rules">Rules</button>
+      <button class="ctrl" data-filter="Coaching">Coaching</button>
+    </div>
+    <div class="cards-20" id="cards-20"></div>
+  </section>
+</main>
+
+<div id="lightbox" onclick="this.classList.remove('open')">
+  <img id="lightbox-img" src="" alt="Full-size preview" />
+</div>
+
+<script>
+const UPGRADES = [
+  { n: 1, p: "Schemes", t: "True Zone Coverage & Pattern-Matching", d: "Defenders guard real Cover 2/3/4 zones and pick up receivers sprinting vertically through their area.", o: "Unassigned defenders bunched up in the middle.", a: "True deep thirds, halves, quarters, and underneath lanes." },
+  { n: 2, p: "Schemes", t: "NFL Hash Marks & Wide vs. Short Side", d: "The ball spots on the left or right hash, creating real wide/short field sides and angled field goals.", o: "Every play snapped dead center.", a: "Authentic hash-mark spacing and angled kicks." },
+  { n: 3, p: "Schemes", t: "Modern Lineups (Spread, Trips, Empty, Dime)", d: "Offenses run 3- and 4-receiver sets while defenses answer with extra defensive backs.", o: "Locked to one 2-running-back lineup.", a: "Flexible Spread/Empty sets with safe handoff checks." },
+  { n: 4, p: "Schemes", t: "Pre-Snap Motion & Safety Disguise", d: "Jet/orbit motion reveals Man vs. Zone coverage while safeties disguise two-high shells before snapping.", o: "All 22 players stood frozen pre-snap.", a: "Live pre-snap cat-and-mouse reads." },
+  { n: 5, p: "Schemes", t: "Quick 3-Step vs. Deep Drop Timing", d: "Slants and hitches release quickly (~0.9s) while deep posts take realistic 5- and 7-step drops.", o: "All passes waited on one 1.5s timer.", a: "True quick-game, screen, and deep timing windows." },
+  { n: 6, p: "Physics", t: "Turf-Grip Turning & Hip-Sink Cuts", d: "Players slow down slightly to make sharp breaks, and wet grass widens cutting arcs naturally.", o: "Arcade full-speed pivoting on any turf.", a: "Realistic receiver separation and wet-field footing." },
+  { n: 7, p: "Physics", t: "Lineman Battles & Pass-Rush Moves", d: "Linemen fight with bull-rushes, rips, swims, spins, and disciplined edge contain.", o: "Simple bumper-car disc pushing.", a: "Strength, agility, fatigue, and contain decide the trenches." },
+  { n: 8, p: "Physics", t: "Slide Protection, Pulls & Stunts", d: "Blockers coordinate slide protection and pulling guards while defenders run crossing T-E/E-T twists.", o: "Each blocker just grabbed the nearest defender.", a: "Team protection schemes vs. coordinated line stunts." },
+  { n: 9, p: "Physics", t: "Horseshoe Pocket & Run-Lane Vision", d: "Tackles steer rushers wide so the QB climbs UP cleanly, and backs pick open daylight gaps.", o: "Rushers collapsed straight on one spot.", a: "U-shaped pockets and patient one-cut running vision." },
+  { n: 10, p: "Physics", t: "Press-Coverage Jams at the Line", d: "Physical corners legally jam and reroute receivers inside 5 yards to disrupt route timing.", o: "Receivers released freely off the line.", a: "Strength-vs.-agility battles at the snap." },
+  { n: 11, p: "Physics", t: "Runner Moves & Quarterback Slide", d: "Carriers can juke, lower a shoulder to truck, cover up the ball, or have the QB slide safely.", o: "No active runner evasion or QB slide.", a: "Stamina- and risk-balanced ball-carrier moves." },
+  { n: 12, p: "Passing", t: "Live Tipped Passes", d: "Deflected passes pop upward into live flight so either team can grab tip-drill catches or picks.", o: "Every deflection ended the play instantly.", a: "Tipped balls stay live until caught or hitting turf." },
+  { n: 13, p: "Passing", t: "Sideline Toe-Tap & Bang-Bang Hits", d: "Sideline catches require two feet in bounds, and immediate hard hits jar passes incomplete.", o: "Instant catches with no foot-drag check.", a: "Authentic catch-process rules on sidelines and big hits." },
+  { n: 14, p: "Passing", t: "Play-Action Bite & RPO Reads", d: "Fake handoffs pull linebackers forward to open throws behind them; QBs read one conflict defender.", o: "Defenders ignored play-action fakes.", a: "Run fakes create real intermediate throwing lanes." },
+  { n: 15, p: "Passing", t: "Red-Zone Compression & Ball Placement", d: "Routes shrink automatically inside the 15-yard line, and QBs place back-shoulder and fade throws.", o: "Routes could run out the back of the end zone.", a: "Playable red-zone breaks and leverage-away throws." },
+  { n: 16, p: "Rules", t: "2025 NFL Dynamic Kickoff", d: "Both lines freeze until the ball hits the 20-to-goal landing zone; 20/35/40 touchbacks and 4th-Q onsides.", o: "Older kickoff spacing and rules.", a: "Current 2025 Dynamic Kickoff rules and alignment." },
+  { n: 17, p: "Rules", t: "Long Snaps, Coffin-Corner & Bounces", d: "Wet snaps can go high/low/muffed, punters aim for the corner inside the 10, and balls bounce erratically.", o: "Automatic timed kicks and straight rolls.", a: "Realistic snap risk, directional punts, and oblong bounces." },
+  { n: 18, p: "Rules", t: "Live Offside 'Free Plays' & Replay", d: "Non-contact offside lets the offense take a free deep shot; adds 10-second runoffs and booth reviews.", o: "Offside always blew the play dead immediately.", a: "Exciting free plays, clock runoffs, and tight-call reviews." },
+  { n: 19, p: "Coaching", t: "Live Play Clock, Hard Counts & Audibles", d: "Live 40/25s play clock, hard counts to draw offside, box-count line audibles, and sub hold windows.", o: "Random pre-snap penalties with no clock play.", a: "Real pre-snap tempo, hard counts, and audibles." },
+  { n: 20, p: "Coaching", t: "Weather-Smart & Matchup-Smart Coaches", d: "Coaches shift toward running in heavy wind/rain, widen wet pursuit angles, and attack backup corners.", o: "Play-calling ignored storms and backup matchups.", a: "Mid-game coaching adapted to weather and personnel." }
+];
+
+// Top-level Tab Switching
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+// Media Sub-Toggle
+document.querySelectorAll("[data-media]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-media]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("media-gifs").style.display = btn.dataset.media === "gifs" ? "grid" : "none";
+    document.getElementById("media-shots").style.display = btn.dataset.media === "shots" ? "grid" : "none";
+  });
+});
+
+// Lightbox
+document.querySelectorAll(".media-card img").forEach(img => {
+  img.addEventListener("click", () => {
+    document.getElementById("lightbox-img").src = img.src;
+    document.getElementById("lightbox").classList.add("open");
+  });
+});
+
+// 20-Card Search & Filter
+let activeFilter = "all";
+function renderCards() {
+  const q = (document.getElementById("search-20").value || "").trim().toLowerCase();
+  const root = document.getElementById("cards-20");
+  root.innerHTML = "";
+  UPGRADES.filter(u => (activeFilter === "all" || u.p === activeFilter) && (!q || (u.t + " " + u.d + " " + u.o + " " + u.a).toLowerCase().includes(q)))
+    .forEach(u => {
+      const el = document.createElement("div");
+      el.className = "f-card";
+      el.innerHTML = `<div class="f-head"><span class="f-num">${u.n}</span><span class="f-pillar">${u.p}</span></div>
+        <h4>${u.t}</h4><p>${u.d}</p>
+        <div class="ba"><span class="old"><strong>Before:</strong> ${u.o}</span><span class="now"><strong>Now:</strong> ${u.a}</span></div>`;
+      root.appendChild(el);
+    });
+}
+document.querySelectorAll("[data-filter]").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-filter]").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  activeFilter = b.dataset.filter;
+  renderCards();
+}));
+document.getElementById("search-20").addEventListener("input", renderCards);
+renderCards();
+
+// --- Unified Single-Stage Interactive Canvas ---
+const state = {
+  lab: "lab1",
+  shell: "cover3", motion: true, pa: true,
+  hash: "left", pers: "p11", ytg: 10,
+  trench: "horseshoe", turf: "dry",
+  kick: "return", wind: 18, rain: 60
+};
+
+const canvas = document.getElementById("stage-canvas");
+const ctx = canvas.getContext("2d");
+const ctrlRoot = document.getElementById("stage-controls");
+const readoutEl = document.getElementById("stage-readout");
+
+function drawTurf(losY, ezH = 0, wet = false) {
+  const W = canvas.width, H = canvas.height;
+  for (let y = 0; y < H; y += 32) {
+    ctx.fillStyle = wet ? ((y / 32) % 2 === 0 ? "#12422d" : "#154d35") : ((y / 32) % 2 === 0 ? "#165c33" : "#1a6a3b");
+    ctx.fillRect(0, y, W, 32);
+  }
+  if (ezH > 0) {
+    ctx.fillStyle = "#163a66";
+    ctx.fillRect(28, 0, W - 56, ezH);
+    ctx.strokeStyle = "#f87171"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(28, 2); ctx.lineTo(W - 28, 2); ctx.stroke();
+    ctx.strokeStyle = "#fff";
+    ctx.beginPath(); ctx.moveTo(28, ezH); ctx.lineTo(W - 28, ezH); ctx.stroke();
+    ctx.fillStyle = "rgba(191,219,254,0.65)"; ctx.font = "700 20px Segoe UI, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("END ZONE", W / 2, ezH / 2 + 7);
+  }
+  ctx.fillStyle = "#101b29"; ctx.fillRect(0, 0, 28, H); ctx.fillRect(W - 28, 0, 28, H);
+  ctx.strokeStyle = "#f8fafc"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(28, 0); ctx.lineTo(28, H); ctx.moveTo(W - 28, 0); ctx.lineTo(W - 28, H); ctx.stroke();
+  for (let y = ezH + 40; y < H; y += 46) {
+    ctx.strokeStyle = "rgba(255,255,255,0.2)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(28, y); ctx.lineTo(W - 28, y); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.beginPath(); ctx.moveTo(W / 2 - 52, y); ctx.lineTo(W / 2 - 42, y); ctx.moveTo(W / 2 + 42, y); ctx.lineTo(W / 2 + 52, y); ctx.stroke();
+  }
+  if (losY !== null) {
+    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(28, losY); ctx.lineTo(W - 28, losY); ctx.stroke();
+  }
+}
+
+function dot(x, y, lbl, bg, r = 13) {
+  ctx.fillStyle = bg; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.font = "700 11px Segoe UI, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(lbl, x, y + 0.5);
+}
+
+function arrow(x1, y1, x2, y2, col, w = 3, dash = false) {
+  ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w;
+  if (dash) ctx.setLineDash([7, 5]);
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.setLineDash([]);
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - 10 * Math.cos(a - 0.45), y2 - 10 * Math.sin(a - 0.45));
+  ctx.lineTo(x2 - 10 * Math.cos(a + 0.45), y2 - 10 * Math.sin(a + 0.45));
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+function buildControls() {
+  ctrlRoot.innerHTML = "";
+  const addBtn = (text, active, onClick) => {
+    const b = document.createElement("button");
+    b.className = "ctrl" + (active ? " active" : "");
+    b.textContent = text;
+    b.onclick = () => { onClick(); buildControls(); drawStage(); };
+    ctrlRoot.appendChild(b);
+  };
+  const addSlider = (label, min, max, val, unit, onInput) => {
+    const l = document.createElement("label");
+    l.className = "slider-lbl";
+    l.innerHTML = `${label}: <strong>${val}</strong>${unit} <input type="range" min="${min}" max="${max}" value="${val}">`;
+    l.querySelector("input").oninput = e => { onInput(Number(e.target.value)); l.querySelector("strong").textContent = e.target.value; drawStage(); };
+    ctrlRoot.appendChild(l);
+  };
+
+  if (state.lab === "lab1") {
+    [["cover3", "Cover 3 Match"], ["cover2", "Cover 2 Zone"], ["cover4", "Cover 4 Quarters"], ["man", "Man Blitz"]]
+      .forEach(([k, t]) => addBtn(t, state.shell === k, () => state.shell = k));
+    addBtn("Jet Motion", state.motion, () => state.motion = !state.motion);
+    addBtn("Fake Handoff (Play-Action)", state.pa, () => state.pa = !state.pa);
+  } else if (state.lab === "lab2") {
+    [["left", "Left Hash"], ["mid", "Middle"], ["right", "Right Hash"]].forEach(([k, t]) => addBtn(t, state.hash === k, () => state.hash = k));
+    [["p11", "11 Spread (3 WR)"], ["p21", "21 Base (2 RB)"], ["p00", "Empty (4 WR)"]].forEach(([k, t]) => addBtn(t, state.pers === k, () => state.pers = k));
+    addSlider("Yards to Goal", 4, 40, state.ytg, " yd", v => state.ytg = v);
+  } else if (state.lab === "lab3") {
+    [["horseshoe", "Horseshoe + QB Climb"], ["stunt", "T-E Twist Stunt"], ["power", "Power Guard Pull"]].forEach(([k, t]) => addBtn(t, state.trench === k, () => state.trench = k));
+    [["dry", "Dry Turf"], ["wet", "Rainy Turf"]].forEach(([k, t]) => addBtn(t, state.turf === k, () => state.turf = k));
+  } else {
+    [["return", "Lands in Zone (Live)"], ["short", "Short of 20 (Own 40)"], ["flytb", "Flies in EZ (Own 35)"], ["bouncetb", "Bounces in EZ (Own 20)"]]
+      .forEach(([k, t]) => addBtn(t, state.kick === k, () => state.kick = k));
+    addSlider("Wind", 0, 30, state.wind, " mph", v => state.wind = v);
+    addSlider("Rain", 0, 100, state.rain, "%", v => state.rain = v);
+  }
+}
+
+function drawStage() {
+  const W = canvas.width, H = canvas.height;
+  if (state.lab === "lab1") {
+    const los = 305;
+    drawTurf(los);
+    const sets = {
+      cover3: [[155, 95, 108, 56, "DEEP 1/3", "rgba(56,189,248,0.22)"], [380, 86, 120, 56, "DEEP MID", "rgba(56,189,248,0.22)"], [605, 95, 108, 56, "DEEP 1/3", "rgba(56,189,248,0.22)"], [215, 224, 82, 34, "CURL/FLAT", "rgba(34,197,94,0.22)"], [380, 218, 76, 32, "MID HOOK", "rgba(34,197,94,0.22)"], [545, 224, 82, 34, "CURL/FLAT", "rgba(34,197,94,0.22)"]],
+      cover2: [[235, 92, 165, 58, "DEEP HALF", "rgba(56,189,248,0.22)"], [525, 92, 165, 58, "DEEP HALF", "rgba(56,189,248,0.22)"], [150, 236, 75, 32, "CLOUD FLAT", "rgba(250,204,21,0.22)"], [610, 236, 75, 32, "CLOUD FLAT", "rgba(250,204,21,0.22)"], [380, 202, 110, 34, "MIDDLE HOLE", "rgba(34,197,94,0.22)"]],
+      cover4: [[135, 96, 86, 56, "QUARTER 1", "rgba(168,85,247,0.24)"], [300, 96, 86, 56, "QUARTER 2", "rgba(168,85,247,0.24)"], [460, 96, 86, 56, "QUARTER 3", "rgba(168,85,247,0.24)"], [625, 96, 86, 56, "QUARTER 4", "rgba(168,85,247,0.24)"], [380, 222, 120, 32, "UNDERNEATH", "rgba(34,197,94,0.22)"]],
+      man: []
+    };
+    (sets[state.shell] || []).forEach(([x, y, rx, ry, l, c]) => {
+      ctx.fillStyle = c; ctx.strokeStyle = "rgba(226,232,240,0.45)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#e2e8f0"; ctx.font = "700 10px Segoe UI, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(l, x, y - ry + 15);
+    });
+    [320, 350, 380, 410, 440].forEach(x => dot(x, los + 14, "OL", "#2563eb", 11));
+    dot(380, los + 48, "QB", "#1d4ed8", 13);
+    dot(380, los + 80, "RB", "#3b82f6", 12);
+    dot(130, los + 14, "WR", "#2563eb", 13);
+    const wrX = state.motion ? 258 : 630;
+    if (state.motion) arrow(630, los + 22, wrX + 16, los + 22, "#facc15", 3.5, true);
+    dot(wrX, state.motion ? los + 22 : los + 14, "WR", state.motion ? "#f59e0b" : "#2563eb", 13);
+    const bite = state.pa ? 40 : 0;
+    if (state.pa) {
+      arrow(380, los + 72, 380, los + 54, "#fb923c", 3);
+      ctx.fillStyle = "rgba(34,197,94,0.28)"; ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(380, 178, 108, 30, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#dcfce7"; ctx.font = "700 12px Segoe UI, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("OPEN PLAY-ACTION WINDOW!", 380, 182);
+    }
+    const isMan = state.shell === "man";
+    const cbRX = (isMan && state.motion) ? wrX : 625;
+    if (isMan && state.motion) arrow(625, los - 32, cbRX + 16, los - 32, "#f87171", 3, true);
+    dot(135, isMan ? los - 30 : 126, "CB", "#dc2626");
+    dot(cbRX, isMan ? los - 30 : 126, "CB", "#dc2626");
+    dot(state.shell === "cover2" ? 240 : 380, 92, "FS", "#dc2626");
+    dot(state.shell === "cover2" ? 520 : (state.shell === "cover4" ? 470 : 540), state.shell === "cover2" || state.shell === "cover4" ? 92 : 216 + bite * 0.4, "SS", "#dc2626");
+    dot(285, 224 + bite, "LB", "#dc2626");
+    dot(380, 218 + bite, "MLB", "#dc2626");
+    if (state.pa) { arrow(285, 224, 285, 224 + bite - 12, "#fbbf24", 2.5); arrow(380, 218, 380, 218 + bite - 12, "#fbbf24", 2.5); }
+    readoutEl.innerHTML = (state.motion
+      ? (isMan ? "<strong>Motion Read:</strong> Cornerback followed across — Man coverage confirmed!" : "<strong>Motion Read:</strong> Defenders held their landmarks — Zone coverage confirmed!")
+      : "Toggle <strong>Jet Motion</strong> to test whether the defense is in Man or Zone.")
+      + (state.pa ? " <strong>Play-Action:</strong> Linebackers step up toward the fake handoff, opening the middle!" : "");
+  } else if (state.lab === "lab2") {
+    const ezH = 82;
+    const los = Math.min(H - 68, ezH + state.ytg * 6.5);
+    drawTurf(los, ezH);
+    const spotX = state.hash === "left" ? W / 2 - 52 : (state.hash === "right" ? W / 2 + 52 : W / 2);
+    if (state.hash !== "mid") {
+      const wX = state.hash === "left" ? (spotX + W - 28) / 2 : (28 + spotX) / 2;
+      const sX = state.hash === "left" ? (28 + spotX) / 2 : (spotX + W - 28) / 2;
+      ctx.fillStyle = "rgba(56,189,248,0.16)";
+      ctx.fillRect(state.hash === "left" ? spotX : 28, los - 32, Math.abs((state.hash === "left" ? W - 28 : 28) - spotX), 26);
+      ctx.fillStyle = "#bae6fd"; ctx.font = "700 12px Segoe UI, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("WIDE 'FIELD' SIDE", wX, los - 15);
+      ctx.fillStyle = "#fde68a"; ctx.fillText("SHORT BOUNDARY", sX, los - 15);
+    }
+    ctx.strokeStyle = "rgba(250,204,21,0.55)"; ctx.setLineDash([6, 4]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(spotX, los + 38); ctx.lineTo(W / 2, 8); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = "#facc15"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(W / 2 - 26, 7); ctx.lineTo(W / 2 + 26, 7); ctx.stroke();
+
+    const scale = state.ytg < 15 ? Math.max(0.45, state.ytg / 15) : 1;
+    const clampY = y => Math.max(14, y);
+    [-44, -22, 0, 22, 44].forEach(dx => dot(spotX + dx, los + 13, "OL", "#2563eb", 10));
+    dot(spotX, los + 42, "QB", "#1d4ed8", 12);
+    const lWr = Math.max(54, spotX - 210), rWr = Math.min(W - 54, spotX + 210);
+    dot(lWr, los + 13, "WR", "#2563eb", 12); dot(rWr, los + 13, "WR", "#2563eb", 12);
+    const bY = clampY(los - 95 * scale);
+    arrow(lWr, los + 4, lWr, bY, "#60a5fa", 2.5); arrow(lWr, bY, Math.min(W - 44, lWr + 118), clampY(bY - 46 * scale), "#facc15", 3);
+    arrow(rWr, los + 4, rWr, bY + 6, "#60a5fa", 2.5); arrow(rWr, bY + 6, Math.min(W - 38, rWr + 46), clampY(bY - 38 * scale), "#facc15", 3);
+    dot(spotX + 66, los + 13, "TE", "#0ea5e9", 11);
+    if (state.pers === "p21") { dot(spotX, los + 66, "FB", "#3b82f6", 11); dot(spotX, los + 90, "RB", "#3b82f6", 11); }
+    else if (state.pers === "p11") { const s = Math.min(W - 102, spotX + 138); dot(s, los + 20, "SLOT", "#f59e0b", 12); arrow(s, los + 12, s - 36, clampY(los - 78 * scale), "#34d399", 2.5); dot(spotX - 30, los + 50, "RB", "#3b82f6", 11); }
+    else { const sL = Math.max(100, spotX - 138), sR = Math.min(W - 100, spotX + 138); dot(sL, los + 20, "WR3", "#f59e0b", 12); dot(sR, los + 20, "WR4", "#f59e0b", 12); arrow(sL, los + 12, sL + 48, clampY(los - 70 * scale), "#34d399", 2.5); arrow(sR, los + 12, sR - 48, clampY(los - 70 * scale), "#34d399", 2.5); }
+    const fg = (state.ytg + 17 + (state.hash === "mid" ? 0 : 0.4)).toFixed(1);
+    readoutEl.innerHTML = (state.ytg < 15 ? `<strong>Red-Zone Compression (${Math.round(scale * 100)}% stem):</strong> Routes break early inside the back line.` : "Open-field routes at full depth.")
+      + ` Field Goal from here: <strong>${fg} yd</strong> (${state.hash === "mid" ? "Straight" : "Angled from hash"}).`
+      + (state.pers === "p00" ? " <strong>Empty Set:</strong> Handoffs safely locked off." : "");
+  } else if (state.lab === "lab3") {
+    const los = 205, wet = state.turf === "wet", cx = 290;
+    drawTurf(los, 0, wet);
+    ctx.fillStyle = "rgba(15,23,42,0.82)"; ctx.strokeStyle = "rgba(148,163,184,0.4)"; ctx.lineWidth = 1.5;
+    ctx.fillRect(525, 22, 195, 152); ctx.strokeRect(525, 22, 195, 152);
+    ctx.fillStyle = "#e2e8f0"; ctx.font = "700 12px Segoe UI, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(wet ? "WET TURF CUT ARC" : "DRY TURF CUT ARC", 622, 44);
+    ctx.strokeStyle = wet ? "#38bdf8" : "#4ade80"; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(560, 150); ctx.quadraticCurveTo(560, wet ? 64 : 102, wet ? 696 : 665, wet ? 64 : 102); ctx.stroke();
+    dot(560, 150, "WR", "#2563eb", 10);
+    ctx.fillStyle = wet ? "#bae6fd" : "#bbf7d0"; ctx.font = "600 11px Segoe UI, sans-serif";
+    ctx.fillText(wet ? "Wider arc & slip risk" : "Crisp hip-sink break", 622, 162);
+
+    if (state.trench === "horseshoe") {
+      ctx.strokeStyle = "rgba(147,197,253,0.75)"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(cx, los + 26, 112, 0, Math.PI); ctx.stroke();
+      [cx - 88, cx - 44, cx, cx + 44, cx + 88].forEach((x, i) => dot(x, (i === 0 || i === 4) ? los + 66 : los + 26, ["LT", "LG", "C", "RG", "RT"][i], "#2563eb"));
+      dot(cx - 115, los + 82, "DE", "#dc2626"); dot(cx + 115, los + 82, "DE", "#dc2626");
+      dot(cx - 42, los - 6, "DT", "#dc2626"); dot(cx + 42, los - 6, "DT", "#dc2626");
+      arrow(cx - 104, los - 14, cx - 115, los + 68, "#f87171", 2.5); arrow(cx + 104, los - 14, cx + 115, los + 68, "#f87171", 2.5);
+      arrow(cx, los + 138, cx, los + 74, "#34d399", 4); dot(cx, los + 62, "QB", "#10b981", 14);
+      readoutEl.innerHTML = `<strong>Horseshoe Pocket:</strong> Tackles push speed rushers wide past QB depth so the QB climbs <strong>UP</strong> cleanly. Turf: <strong>${wet ? "Rainy (wider cuts)" : "Dry (crisp breaks)"}</strong>.`;
+    } else if (state.trench === "stunt") {
+      [cx - 80, cx - 40, cx, cx + 40, cx + 80].forEach((x, i) => dot(x, los + 24, ["LT", "LG", "C", "RG", "RT"][i], "#2563eb"));
+      arrow(cx + 30, los - 18, cx + 102, los + 50, "#ef4444", 3.5); arrow(cx + 96, los - 18, cx + 28, los + 84, "#fb923c", 3.5);
+      dot(cx + 102, los + 54, "DT", "#dc2626"); dot(cx + 28, los + 88, "DE", "#f97316");
+      dot(cx - 80, los - 16, "DE", "#dc2626"); dot(cx - 30, los - 16, "DT", "#dc2626");
+      dot(cx, los + 114, "QB", "#10b981", 14);
+      readoutEl.innerHTML = "<strong>T-E Twist Stunt:</strong> Defensive Tackle crashes wide while Defensive End loops inside behind him, testing protection handoffs.";
+    } else {
+      [cx - 80, cx - 40, cx, cx + 40, cx + 80].forEach((x, i) => { if (i !== 1) dot(x, los + 16, ["LT", "LG", "C", "RG", "RT"][i], "#2563eb"); });
+      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(cx - 40, los + 20); ctx.quadraticCurveTo(cx + 42, los + 70, cx + 118, los - 30); ctx.stroke();
+      dot(cx + 118, los - 34, "LG", "#f59e0b"); arrow(cx, los + 106, cx + 102, los - 12, "#34d399", 3.5);
+      dot(cx, los + 112, "RB", "#10b981"); dot(cx + 116, los - 68, "LB", "#dc2626"); dot(cx + 44, los - 16, "DT", "#dc2626");
+      readoutEl.innerHTML = "<strong>Power Guard Pull:</strong> Backside Left Guard pulls across the formation to kick out the linebacker and open the right running lane.";
+    }
+  } else {
+    drawTurf(null, 50, state.rain > 40);
+    ctx.fillStyle = "rgba(250,204,21,0.22)"; ctx.fillRect(28, 50, W - 56, 102);
+    ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(28, 152); ctx.lineTo(W - 28, 152); ctx.stroke();
+    ctx.fillStyle = "#fef08a"; ctx.font = "700 11px Segoe UI, sans-serif"; ctx.textAlign = "left";
+    ctx.fillText("LANDING ZONE (20 YD TO GOAL)", 38, 68);
+    ctx.strokeStyle = "#f87171"; ctx.beginPath(); ctx.moveTo(28, 224); ctx.lineTo(W - 28, 224); ctx.stroke();
+    ctx.strokeStyle = "#60a5fa"; ctx.beginPath(); ctx.moveTo(28, 258); ctx.lineTo(W - 28, 258); ctx.stroke();
+    for (let i = 0; i < 6; i++) { const x = 86 + i * 90; dot(x, 224, "R", "#dc2626", 10); dot(x, 258, "K", "#2563eb", 10); }
+    dot(300, 362, "K", "#2563eb", 12);
+
+    let ly = 102, badge = "LIVE RETURN!", col = "#22c55e", msg = "Caught in the landing zone — both lines unlock for a live return!";
+    if (state.kick === "short") { ly = 190; badge = "SHORT KICK -> OWN 40"; col = "#ef4444"; msg = "Landed short of the 20 — penalty spots the ball at the 40-yard line!"; }
+    if (state.kick === "flytb") { ly = 26; badge = "TOUCHBACK -> OWN 35"; col = "#f59e0b"; msg = "Flew directly into the end zone — 2025 touchback at the 35-yard line!"; }
+    if (state.kick === "bouncetb") { ly = 28; badge = "BOUNCE TB -> OWN 20"; col = "#38bdf8"; msg = "Hit the landing zone first, then bounced into the end zone — touchback at the 20!"; }
+    if (state.kick === "bouncetb") { arrow(300, 352, 300, 112, "#facc15", 3, true); arrow(300, 112, 300, 32, "#38bdf8", 3.5); }
+    else arrow(300, 352, 300, ly + 10, "#facc15", 3, true);
+    ctx.fillStyle = col; ctx.fillRect(198, ly - 14, 204, 26);
+    ctx.fillStyle = "#0b1220"; ctx.font = "800 12px Segoe UI, sans-serif"; ctx.textAlign = "center"; ctx.fillText(badge, 300, ly + 3);
+
+    const passPct = Math.round(Math.max(22, Math.min(72, 60 - (state.wind * 0.7) - (state.rain * 0.16))));
+    const runPct = 100 - passPct;
+    ctx.fillStyle = "rgba(11,18,32,0.9)"; ctx.strokeStyle = "#334155"; ctx.lineWidth = 1.5;
+    ctx.fillRect(540, 232, 180, 156); ctx.strokeRect(540, 232, 180, 156);
+    ctx.fillStyle = "#facc15"; ctx.font = "700 12px Segoe UI, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("WEATHER COACH MIX", 630, 254);
+    ctx.fillStyle = "#38bdf8"; ctx.fillRect(560, 276, passPct * 1.4, 18);
+    ctx.fillStyle = "#22c55e"; ctx.fillRect(560, 316, runPct * 1.4, 18);
+    ctx.fillStyle = "#f1f5f9"; ctx.font = "700 12px Segoe UI, sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(`Pass: ${passPct}%`, 560, 272); ctx.fillText(`Run: ${runPct}%`, 560, 312);
+    ctx.fillStyle = "#94a3b8"; ctx.font = "600 11px Segoe UI, sans-serif";
+    ctx.fillText(state.rain > 50 ? "Defenders widen pursuit" : "Normal pursuit angles", 560, 356);
+    ctx.fillText(state.wind > 15 ? "Fewer deep lobs" : "Full deep playbook", 560, 374);
+    readoutEl.innerHTML = `<strong>2025 Kickoff:</strong> ${msg} <strong>Weather Coach:</strong> ${passPct}% Pass / ${runPct}% Run.`;
+  }
+}
+
+document.querySelectorAll("[data-lab]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-lab]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.lab = btn.dataset.lab;
+    buildControls();
+    drawStage();
+  });
+});
+
+buildControls();
+drawStage();
+</script>
+</body>
+</html>

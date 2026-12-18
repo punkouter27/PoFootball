@@ -10,8 +10,8 @@ from Tools.quantize_onnx import quantize_onnx_model
 from Tools.watch_unified import IncrementalMetricTailer, evaluate_metrics
 
 
-def test_football_base35_config_preserves_contract_and_uses_annealing() -> None:
-    cfg = Path("Training/FootballBase35.yaml").read_text(encoding="utf-8")
+def test_football_base36_config_preserves_contract_and_uses_annealing() -> None:
+    cfg = Path("Training/FootballBase36.yaml").read_text(encoding="utf-8")
     assert "normalize: false" in cfg
     assert "time_horizon: 124" in cfg
     assert "gamma: 0.99" in cfg

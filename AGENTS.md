@@ -29,6 +29,5 @@ Run Unity EditMode (`PoFootball.Tests.EditMode`) and PlayMode (`PoFootball.Tests
 
 ## Detailed docs
 
-- Full technical reference, layout, physics, training, Android release & deviations: [docs/AGENTS_REFERENCE.md](docs/AGENTS_REFERENCE.md)
-- Tooling & Unity CLI: [docs/TOOLING.md](docs/TOOLING.md)
-- Game layer, presentation & contracts: [docs/GAME_LAYER.md](docs/GAME_LAYER.md), [docs/PRESENTATION.md](docs/PRESENTATION.md), [docs/CONTRACT_HISTORY.md](docs/CONTRACT_HISTORY.md)
+- Realism showcase & interactive gameplay guide: [docs/realism20_showcase/index.html](docs/realism20_showcase/index.html)
+- Publishing guide (Android & WebGL): [Tools/PUBLISHING.md](Tools/PUBLISHING.md)

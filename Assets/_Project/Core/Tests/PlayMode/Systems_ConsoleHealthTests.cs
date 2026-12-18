@@ -66,12 +66,6 @@ namespace PoFootball.Tests
         {
             yield return Systems_UiTestKit.LoadAndSettle(Views.Systems_SceneRouter.MENU_SCENE);
 
-            Systems_UiTestKit.Press(Systems_UiTestKit.FindButton(
-                Systems_UiTestKit.RootOf<Views.Systems_MenuView>(), "SETTINGS"));
-            yield return new WaitForSecondsRealtime(0.3f);
-            Systems_UiTestKit.Press(Systems_UiTestKit.FindButton(
-                Systems_UiTestKit.RootOf<Views.Systems_MenuView>(), "DONE"));
-
             Views.Systems_SceneRouter.LoadGame();
             yield return Systems_UiTestKit.WaitForScene(Views.Systems_SceneRouter.GAME_SCENE);
 

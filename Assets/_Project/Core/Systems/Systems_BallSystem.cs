@@ -223,10 +223,15 @@ namespace PoFootball.Systems
             TrackReceiverApproach();
 
             // A HAND UP AT THE LINE (revision 19). A defensive lineman the ball
-            // passes within reach of gets one chance at it. Batted is incomplete,
-            // never grounding: the passer threw it at somebody.
+            // passes within reach of gets one chance at it. First deflection pops
+            // live into tip-drill flight (#12); a second deflection falls incomplete.
             if (IsBattedAtTheLine())
             {
+                if (_ball.TipCount == 0 && TryTipCurrentPass(_ball.Position + (Vector2.up * 0.25f)))
+                {
+                    return Systems_BallEvent.None;
+                }
+
                 _ball.MarkIncomplete();
                 return new Systems_BallEvent(
                     Systems_PlayOutcome.Incompletion, _ball.Position, Systems_TeamSide.Offense);
@@ -243,6 +248,14 @@ namespace PoFootball.Systems
                 float airMetres = Vector2.Distance(_ball.ThrowOrigin, _ball.Position);
                 float airYards = airMetres / Systems_FieldModel.YARD;
 
+                // Sideline toe-tap check (#13): receivers near the chalk must control
+                // outward momentum to get two feet down in bounds.
+                if (!Systems_CatchContestResolver.AreTwoFeetInBounds(
+                    catcher.Position, catcher.Velocity, catcher.Traits))
+                {
+                    return EndIncompletion();
+                }
+
                 // BEING THERE IS NOT THE SAME AS MAKING THE PLAY (revision 13).
                 // Whoever FindCatcher names has the ball in his hands; whether he
                 // keeps it is Systems_ISkillModel's. Every branch below ends the
@@ -250,6 +263,13 @@ namespace PoFootball.Systems
                 // rather than once per tick the ball spends inside the radius.
                 if (!IsCatchMade(catcher, intercepted, airMetres))
                 {
+                    // A contested breakup can pop the ball live once for tip-drill drama (#12).
+                    if (!intercepted && _ball.TipCount == 0
+                        && TryTipCurrentPass(catcher.Position + (Vector2.down * 0.2f)))
+                    {
+                        return Systems_BallEvent.None;
+                    }
+
                     return EndIncompletion();
                 }
 
@@ -738,6 +758,28 @@ namespace PoFootball.Systems
             _humanPass = true;
 
             _thrownPublisher.Publish(new Systems_PassThrownMessage(thrower.Id, -1, speed));
+        }
+
+        /// <summary>
+        /// Tips the currently airborne forward pass into a live tip-drill arc (#12),
+        /// allowing either side to make a play on the deflected ball before it hits the turf.
+        /// </summary>
+        public bool TryTipCurrentPass(Vector2 deflectorPosition)
+        {
+            if (!_ball.IsInFlight || _ball.PassKind != Systems_PassKind.Forward)
+            {
+                return false;
+            }
+
+            Systems_CatchContestResolver.ComputeTipDeflection(
+                _ball.Velocity,
+                deflectorPosition,
+                _ball.Position,
+                out Vector2 tippedVelocity,
+                out float popSpeed);
+
+            _ball.TipInFlight(_ball.Position, tippedVelocity, popSpeed);
+            return true;
         }
 
         /// <summary>

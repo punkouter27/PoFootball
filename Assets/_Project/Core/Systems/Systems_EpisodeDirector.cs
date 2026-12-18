@@ -292,6 +292,11 @@ namespace PoFootball.Systems
                 situation.Down, situation.YardsToGo,
                 situation.Kind, situation.OnsideKick, situation.RunsOnly);
 
+            if (situation.Kind == Systems_PlayKind.Scrimmage)
+            {
+                _play.SetLineOfScrimmageX(Systems_HashGeometry.ClampSpotToHashes(_ball.Position.x));
+            }
+
             // NOT SNAPPED HERE ANY MORE (revision 14). The teams stand set for
             // Systems_SimConstants.PRESNAP_TICKS first — that is when a kick can be
             // called and when somebody can jump — and Systems_Referee snaps it.

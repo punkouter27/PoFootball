@@ -46,49 +46,58 @@ namespace PoFootball.Models
             float yard = Systems_FieldModel.YARD;
             float depth = (position.y - lineOfScrimmageY) / yard;
 
+            // Red-zone route stem compression (#15): inside the opponent's 15-yard line,
+            // compress intermediate/deep stems so breaks happen before the end-zone back line.
+            float yardsToGoal = Systems_FieldModel.YardsToAttackingGoal(lineOfScrimmageY);
+            float stemScale = yardsToGoal < 15f
+                ? Mathf.Clamp(yardsToGoal / 15f, 0.45f, 1f)
+                : 1f;
+
             switch (route)
             {
                 case Systems_Route.Go:
                     return Clamp(new Vector2(start.x, position.y + RUN_ON_METRES));
 
                 case Systems_Route.Post:
-                    return Stem(start, position, depth, 10f, new Vector2(inside * 0.7f, 1f), ref legComplete);
+                    return Stem(start, position, depth, 10f * stemScale, new Vector2(inside * 0.7f, 1f), ref legComplete);
 
                 case Systems_Route.Corner:
-                    return Stem(start, position, depth, 10f, new Vector2(outside * 0.7f, 1f), ref legComplete);
+                    return Stem(start, position, depth, 10f * stemScale, new Vector2(outside * 0.7f, 1f), ref legComplete);
 
                 case Systems_Route.Slant:
-                    return Stem(start, position, depth, 2f, new Vector2(inside, 0.8f), ref legComplete);
+                    return Stem(start, position, depth, 2f * stemScale, new Vector2(inside, 0.8f), ref legComplete);
 
                 case Systems_Route.Out:
-                    return Stem(start, position, depth, 6f, new Vector2(outside, 0f), ref legComplete);
+                    return Stem(start, position, depth, 6f * stemScale, new Vector2(outside, 0f), ref legComplete);
 
                 case Systems_Route.Dig:
-                    return Stem(start, position, depth, 10f, new Vector2(inside, 0f), ref legComplete);
+                    return Stem(start, position, depth, 10f * stemScale, new Vector2(inside, 0f), ref legComplete);
 
                 case Systems_Route.Drag:
                     return Stem(start, position, depth, 1.5f, new Vector2(inside, 0.05f), ref legComplete);
 
                 case Systems_Route.Curl:
-                    if (!legComplete && depth < 10f)
+                    float curlStem = 10f * stemScale;
+                    if (!legComplete && depth < curlStem)
                     {
-                        return Clamp(new Vector2(start.x, lineOfScrimmageY + (11f * yard)));
+                        return Clamp(new Vector2(start.x, lineOfScrimmageY + ((curlStem + 1f) * yard)));
                     }
 
                     legComplete = true;
                     settleRadius = SETTLE_METRES;
                     return Clamp(new Vector2(
-                        start.x + (inside * 1.5f * yard), lineOfScrimmageY + (8.5f * yard)));
+                        start.x + (inside * 1.5f * yard), lineOfScrimmageY + ((8.5f * stemScale) * yard)));
 
                 case Systems_Route.Hitch:
-                    if (!legComplete && depth < 5f)
+                    float hitchStem = 5f * stemScale;
+                    if (!legComplete && depth < hitchStem)
                     {
-                        return Clamp(new Vector2(start.x, lineOfScrimmageY + (6f * yard)));
+                        return Clamp(new Vector2(start.x, lineOfScrimmageY + ((hitchStem + 1f) * yard)));
                     }
 
                     legComplete = true;
                     settleRadius = SETTLE_METRES;
-                    return Clamp(new Vector2(start.x, lineOfScrimmageY + (4f * yard)));
+                    return Clamp(new Vector2(start.x, lineOfScrimmageY + ((4f * stemScale) * yard)));
 
                 case Systems_Route.Flat:
                     return Release(
@@ -160,15 +169,17 @@ namespace PoFootball.Models
             return Clamp(position + (onward.normalized * RUN_ON_METRES));
         }
 
-        /// <summary>Kept a metre inside the sidelines, as Systems_EpisodeDirector keeps formations.</summary>
+        /// <summary>Kept inside both sidelines and the end-zone back line (#15).</summary>
         private static Vector2 Clamp(Vector2 point)
         {
             const float INSIDE = 1f;
+            const float BACK_LINE_MARGIN = 0.8f;
 
             return new Vector2(
                 Mathf.Clamp(point.x, -Systems_FieldModel.HALF_WIDTH + INSIDE,
                     Systems_FieldModel.HALF_WIDTH - INSIDE),
-                point.y);
+                Mathf.Clamp(point.y, Systems_FieldModel.OWN_BACK_LINE_Y + BACK_LINE_MARGIN,
+                    Systems_FieldModel.ATTACKING_BACK_LINE_Y - BACK_LINE_MARGIN));
         }
     }
 }

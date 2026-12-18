@@ -32,9 +32,6 @@ namespace PoFootball.Views
         private const string AUTO_DIRECTOR_KEY = "PoFootball.Broadcast.AutoDirector";
         private const string FATIGUE_RINGS_KEY = "PoFootball.Broadcast.FatigueRings";
         private const string PURSUIT_KEY = "PoFootball.Broadcast.Pursuit";
-        private const string TELESTRATOR_KEY = "PoFootball.Broadcast.Telestrator";
-        private const string NEXT_GEN_STATS_KEY = "PoFootball.Broadcast.NextGenStats";
-        private const string BRAIN_XRAY_KEY = "PoFootball.Broadcast.BrainXRay";
         private const string COACH_ADVISOR_KEY = "PoFootball.Broadcast.CoachAdvisor";
         private const string FX_SUITE_KEY = "PoFootball.Broadcast.FxSuite";
 
@@ -49,9 +46,6 @@ namespace PoFootball.Views
         private static bool _autoDirector;
         private static bool _fatigueRings;
         private static bool _pursuit;
-        private static bool _telestrator;
-        private static bool _nextGenStats;
-        private static bool _brainXRay;
         private static bool _coachAdvisor;
         private static bool _fxSuite;
 
@@ -137,27 +131,6 @@ namespace PoFootball.Views
             set { Load(); _autoDirector = value; Save(AUTO_DIRECTOR_KEY, value); }
         }
 
-        /// <summary>Unity Splines on-turf route trees, zone shells, and throw aim arcs (#3).</summary>
-        public static bool Telestrator
-        {
-            get { Load(); return _telestrator; }
-            set { Load(); _telestrator = value; Save(TELESTRATOR_KEY, value); }
-        }
-
-        /// <summary>Burst Next-Gen Stats xComp passing windows and rush lanes (#6).</summary>
-        public static bool NextGenStats
-        {
-            get { Load(); return _nextGenStats; }
-            set { Load(); _nextGenStats = value; Save(NEXT_GEN_STATS_KEY, value); }
-        }
-
-        /// <summary>Interactive RL Brain X-Ray perception cones and action bars (#17).</summary>
-        public static bool BrainXRay
-        {
-            get { Load(); return _brainXRay; }
-            set { Load(); _brainXRay = value; Save(BRAIN_XRAY_KEY, value); }
-        }
-
         /// <summary>Local Sentis/analytical Neural Coach 4th-down advisor badge (#14).</summary>
         public static bool CoachAdvisor
         {
@@ -178,12 +151,12 @@ namespace PoFootball.Views
             get
             {
                 Load();
-                if (_brainXRay || _nextGenStats || _spaceControl)
+                if (_spaceControl || _fatigueRings)
                 {
                     return Systems_BroadcastPreset.Analytics;
                 }
 
-                if (_callSheet || _telestrator || _pursuit || _coachAdvisor)
+                if (_callSheet || _pursuit || _coachAdvisor)
                 {
                     return Systems_BroadcastPreset.Broadcast;
                 }
@@ -204,24 +177,18 @@ namespace PoFootball.Views
             _fxSuite = true;
             _callSheet = isBroadcast || isAnalytics;
             _pursuit = isBroadcast || isAnalytics;
-            _telestrator = isBroadcast || isAnalytics;
             _coachAdvisor = isBroadcast || isAnalytics;
             _spaceControl = isAnalytics;
             _fatigueRings = isAnalytics;
-            _nextGenStats = isAnalytics;
-            _brainXRay = isAnalytics;
 
             PlayerPrefs.SetInt(WIN_PROBABILITY_KEY, 1);
             PlayerPrefs.SetInt(COMMENTARY_KEY, 1);
             PlayerPrefs.SetInt(FX_SUITE_KEY, 1);
             PlayerPrefs.SetInt(CALL_SHEET_KEY, _callSheet ? 1 : 0);
             PlayerPrefs.SetInt(PURSUIT_KEY, _pursuit ? 1 : 0);
-            PlayerPrefs.SetInt(TELESTRATOR_KEY, _telestrator ? 1 : 0);
             PlayerPrefs.SetInt(COACH_ADVISOR_KEY, _coachAdvisor ? 1 : 0);
             PlayerPrefs.SetInt(SPACE_CONTROL_KEY, _spaceControl ? 1 : 0);
             PlayerPrefs.SetInt(FATIGUE_RINGS_KEY, _fatigueRings ? 1 : 0);
-            PlayerPrefs.SetInt(NEXT_GEN_STATS_KEY, _nextGenStats ? 1 : 0);
-            PlayerPrefs.SetInt(BRAIN_XRAY_KEY, _brainXRay ? 1 : 0);
             PlayerPrefs.Save();
         }
 
@@ -249,9 +216,6 @@ namespace PoFootball.Views
             _autoDirector = PlayerPrefs.GetInt(AUTO_DIRECTOR_KEY, 1) != 0;
             _fatigueRings = PlayerPrefs.GetInt(FATIGUE_RINGS_KEY, 1) != 0;
             _pursuit = PlayerPrefs.GetInt(PURSUIT_KEY, 1) != 0;
-            _telestrator = PlayerPrefs.GetInt(TELESTRATOR_KEY, 1) != 0;
-            _nextGenStats = PlayerPrefs.GetInt(NEXT_GEN_STATS_KEY, 1) != 0;
-            _brainXRay = PlayerPrefs.GetInt(BRAIN_XRAY_KEY, 0) != 0;
             _coachAdvisor = PlayerPrefs.GetInt(COACH_ADVISOR_KEY, 1) != 0;
             _fxSuite = PlayerPrefs.GetInt(FX_SUITE_KEY, 1) != 0;
         }

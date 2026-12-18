@@ -101,6 +101,12 @@ namespace PoFootball.Models
             Drift = acceleration;
         }
 
+        /// <summary>True while an airborne forward pass has been tipped/deflected and remains live.</summary>
+        public bool IsTipped { get; private set; }
+
+        /// <summary>Number of times the current pass has been deflected in flight.</summary>
+        public int TipCount { get; private set; }
+
         /// <summary>
         /// Vertical speed of the third axis, integrated by AdvanceFlight. Held here
         /// rather than recomputed from FlightTicks so the arc is a genuine
@@ -142,6 +148,8 @@ namespace PoFootball.Models
             ArcHeight = 0f;
             Drift = Vector2.zero;
             VerticalVelocity = 0f;
+            IsTipped = false;
+            TipCount = 0;
         }
 
         /// <summary>
@@ -182,6 +190,8 @@ namespace PoFootball.Models
             Drift = Vector2.zero;
             VerticalVelocity = velocity.magnitude * Systems_SimConstants.PASS_LOFT_RATIO;
             HasLandingSpot = false;
+            IsTipped = false;
+            TipCount = 0;
         }
 
         /// <summary>
@@ -251,6 +261,8 @@ namespace PoFootball.Models
             ArcHeight = 0f;
             Drift = Vector2.zero;
             VerticalVelocity = verticalSpeed;
+            IsTipped = false;
+            TipCount = 0;
         }
 
         public void AdvanceFlight(float deltaTime)
@@ -286,6 +298,26 @@ namespace PoFootball.Models
             ArcHeight = 0f;
             Drift = Vector2.zero;
             VerticalVelocity = 0f;
+            IsTipped = false;
+            TipCount = 0;
+        }
+
+        /// <summary>
+        /// Tips/deflects an airborne forward pass upward into live tip-drill flight (#12).
+        /// Remains catchable by either side until it hits the turf or leaves bounds.
+        /// </summary>
+        public void TipInFlight(Vector2 position, Vector2 newHorizontalVelocity, float upwardPopSpeed)
+        {
+            State = Systems_BallState.InFlight;
+            PassKind = Systems_PassKind.Forward;
+            Position = position;
+            Velocity = newHorizontalVelocity;
+            VerticalVelocity = Mathf.Max(2.0f, upwardPopSpeed);
+            ArcHeight = Mathf.Max(0.4f, ArcHeight);
+            Height = Mathf.Max(0.4f, Height);
+            HasLandingSpot = false;
+            IsTipped = true;
+            TipCount++;
         }
 
         /// <summary>

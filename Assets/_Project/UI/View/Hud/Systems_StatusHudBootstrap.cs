@@ -198,54 +198,19 @@ namespace PoFootball.Views
             GameObject suite = new GameObject("FeatureSuite");
             suite.transform.SetParent(host.transform, false);
 
-            // Core always-on simulation/audio presentation layers.
-            InjectComponent<Systems_ProceduralStadiumView>(suite, container);
-            InjectComponent<Systems_WindFluidView>(suite, container);
-            // ITS OWN GAMEOBJECT. OnAudioFilterRead filters the AudioSource on the
-            // object it sits on, and Unity refuses — an error on every load — when
-            // there is more than one: Systems_ReactiveMusicSynth adds its music
-            // source to the suite, beside the engine's own carrier.
-            GameObject granularHost = new GameObject("GranularAudio");
-            granularHost.transform.SetParent(suite.transform, false);
-            InjectComponent<Systems_GranularAudioEngine>(granularHost, container);
-            InjectComponent<Systems_BroAudioConsole>(suite, container);
-            InjectComponent<Systems_SpatialAcousticsView>(suite, container);
+            // Core active audio presentation layers.
             InjectComponent<Systems_AgentAnimalVoiceSynth>(suite, container);
             InjectComponent<Systems_ReactiveMusicSynth>(suite, container);
 
-            // Visual FX layers: only spawned when the active broadcast preset enables FxSuite.
+            // Visual FX & coach advisor layers: only spawned when enabled in broadcast settings.
             if (Systems_BroadcastSettings.FxSuite)
             {
-                InjectComponent<Systems_StadiumMegaLightsView>(suite, container);
                 InjectComponent<Systems_SpectacleVfxView>(suite, container);
-                InjectComponent<Systems_TurfWearComputeView>(suite, container);
-                InjectComponent<Systems_VerletClothView>(suite, container);
-                InjectComponent<Systems_SoftbodyView>(suite, container);
-                InjectComponent<Systems_KinestheticsView>(suite, container);
-                InjectComponent<Systems_AtmosphericShadersView>(suite, container);
             }
 
-            // Optional broadcast/analytics layers: lazy-gated so Clean/Broadcast modes skip unused runners.
             if (Systems_BroadcastSettings.CoachAdvisor)
             {
                 InjectComponent<Systems_CoachAdvisorView>(suite, container);
-            }
-
-            if (Systems_BroadcastSettings.Telestrator)
-            {
-                InjectComponent<Systems_TelestratorView>(suite, container);
-            }
-
-            if (Systems_BroadcastSettings.NextGenStats)
-            {
-                InjectComponent<Systems_NextGenStatsView>(suite, container);
-            }
-
-            if (Systems_BroadcastSettings.BrainXRay)
-            {
-                GameObject xrayHost = new GameObject("BrainXRay");
-                xrayHost.transform.SetParent(suite.transform, false);
-                InjectComponent<Systems_BrainXRayView>(xrayHost, container);
             }
         }
 

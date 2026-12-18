@@ -212,8 +212,8 @@ namespace PoFootball.Tests
         }
 
         /// <summary>
-        /// On the menu, Back closes the settings sheet first, and only with nothing
-        /// open arms EXIT? on the corner chip.
+        /// On the menu, Back closes the status-bar settings sheet first, and only
+        /// with nothing open arms EXIT? on the corner chip.
         /// </summary>
         [UnityTest]
         public IEnumerator Back_OnTheMenu_ClosesSheetsThenArmsExit()
@@ -225,18 +225,16 @@ namespace PoFootball.Tests
             yield return null;
             yield return null;
 
-            VisualElement menuRoot = Systems_UiTestKit.RootOf<Views.Systems_MenuView>();
-            Systems_UiTestKit.Press(Systems_UiTestKit.FindButton(menuRoot, "SETTINGS"));
-            yield return null;
-
             Views.Systems_StatusHudView hud = Systems_UiTestKit.StatusHud();
             VisualElement statusRoot = Systems_UiTestKit.RootOf<Views.Systems_StatusHudView>();
+            Systems_UiTestKit.Press(statusRoot.Q<Button>("SettingsGearButton"));
+            yield return null;
 
             hud.RouteBack();
             yield return new WaitForSecondsRealtime(0.4f);
 
             Assert.That(
-                menuRoot.Q("SettingsSheet").resolvedStyle.visibility, Is.EqualTo(Visibility.Hidden),
+                statusRoot.Q("SettingsSheet").resolvedStyle.visibility, Is.EqualTo(Visibility.Hidden),
                 "Back did not close SETTINGS");
             Assert.That(Systems_UiTestKit.FindButton(statusRoot, "EXIT?"), Is.Null,
                 "Back armed EXIT? while a sheet was still open");
