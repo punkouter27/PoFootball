@@ -86,11 +86,11 @@ behaviors:
     trainer_type: ppo
     max_steps: 500000
     checkpoint_interval: 10000
-    summary_freq: 2000
+    summary_freq: 500
     time_horizon: 8
     hyperparameters:
       batch_size: 64
-      buffer_size: 640
+      buffer_size: 256
       learning_rate: 5.0e-4
       beta: 3.0e-2
       epsilon: 0.2
