@@ -1,0 +1,127 @@
+# PoFootball -- CONTRACT_REVISION 19 (FootballBase38 warm-start rebalance).
+# Warm-starts directly from football_base37's 16.75h checkpoints (same shapes,
+# zero wasted cold-start compute), fixing the 3 root causes seen in realism eval:
+#   1. Fouls doubled (0.11 -> 0.25/play): FOUL_REWARD 0.15->0.30, PERSONAL_FOUL_REWARD 0.25->0.50.
+#   2. Rushing collapsed (2.10 -> -2.56 YPC): OL Mass 140->148 vs DL 140->132 (+12% leverage),
+#      BLOCK_ENGAGE_RANGE 2.5->3.0, TACKLE_FOR_LOSS_BONUS 0.25->0.15, and skip RunFit(3) lesson.
+#   3. INTs climbed (0.05 -> 0.08): revert Quarterback beta 2.5e-2 -> 5.0e-2.
+#
+# Also lowers Offense/Defense LR (3e-4 -> 1.5e-4) for smooth fine-tuning on top of
+# football_base37's 13.3M DEF / 12.1M OFF / 1.2M QB / 25.2K DefenseCall weights.
+#
+# Launch on CPU (rebuild Builds/FootballEnv/PoFootball.exe first so OL/DL mass & rewards match!):
+#   .venv/Scripts/python.exe Tools/run_unattended.py --run football_base38
+#     --config Training/FootballBase38.yaml --hours 6 --num-envs 6 --stall-after 1500000 --realism-last 2
+behaviors:
+  Offense: &football_brain
+    trainer_type: poca
+    init_path: results/football_base37/Offense/checkpoint.pt
+
+    hyperparameters:
+      batch_size: 1024
+      buffer_size: 20480
+      learning_rate: 1.5e-4
+      beta: 4.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+      beta_schedule: linear
+      epsilon_schedule: linear
+
+    network_settings:
+      normalize: false            # Sensor_FootballState emits [-1, 1]; pinned by Systems_ContractTests.
+      hidden_units: 256
+      num_layers: 2
+      vis_encode_type: simple
+
+    reward_signals:
+      extrinsic:
+        gamma: 0.99               # Matches Reward_Role.TRAINER_GAMMA.
+        strength: 1.0
+
+    keep_checkpoints: 5
+    checkpoint_interval: 100000
+    max_steps: 8000000
+
+    # One whole play: (MAX_PHYSICS_TICKS 600 + PRESNAP_TICKS 20) / DECISION_PERIOD 5.
+    time_horizon: 124
+
+    summary_freq: 50000
+    threaded: false               # Deterministic ordering (UNITY_RULES section 2).
+
+  Defense:
+    <<: *football_brain
+    init_path: results/football_base37/Defense/checkpoint.pt
+
+  Quarterback:
+    <<: *football_brain
+    init_path: results/football_base37/Quarterback/checkpoint.pt
+    trainer_type: ppo
+    max_steps: 1200000
+    checkpoint_interval: 25000
+    hyperparameters:
+      batch_size: 256
+      buffer_size: 2048
+      learning_rate: 2.0e-4
+      beta: 5.0e-2
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 5
+      learning_rate_schedule: linear
+      beta_schedule: linear
+      epsilon_schedule: linear
+
+  DefenseCall:
+    <<: *football_brain
+    init_path: results/football_base37/DefenseCall/checkpoint.pt
+    trainer_type: ppo
+    max_steps: 250000
+    checkpoint_interval: 10000
+    summary_freq: 500
+    time_horizon: 8
+    hyperparameters:
+      batch_size: 64
+      buffer_size: 256
+      learning_rate: 3.0e-4
+      beta: 3.5e-2
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 5
+      learning_rate_schedule: linear
+      beta_schedule: linear
+      epsilon_schedule: linear
+    network_settings:
+      normalize: false
+      hidden_units: 64
+      num_layers: 2
+      vis_encode_type: simple
+
+environment_parameters:
+  spot_lesson:
+    curriculum:
+      - name: OpenField
+        completion_criteria:
+          measure: reward
+          behavior: DefenseCall
+          signal_smoothing: true
+          min_lesson_length: 800
+          threshold: 0.12
+        value: 1.0
+      - name: FullGame
+        value: 2.0
+
+env_settings:
+  seed: 2
+
+engine_settings:
+  time_scale: 20
+  quality_level: 0
+  target_frame_rate: -1
+  capture_frame_rate: 60
+
+torch_settings:
+  device: cpu
+
+checkpoint_settings:
+  results_dir: results

@@ -567,7 +567,7 @@ namespace PoFootball.Models
         public const float TACKLE_REWARD = 0.5f;
 
         /// <summary>Extra defensive reward for a stop behind the line of scrimmage.</summary>
-        public const float TACKLE_FOR_LOSS_BONUS = 0.25f;
+        public const float TACKLE_FOR_LOSS_BONUS = 0.15f;
 
         /// <summary>
         /// What the DEFENSE of the snap pays, on top of its zero-sum share, when a
@@ -1094,7 +1094,7 @@ namespace PoFootball.Models
         public const float BLOCK_REWARD_PER_TICK = 0.0002f;
 
         /// <summary>Metres inside which a lineman counts as engaged with a rusher.</summary>
-        public const float BLOCK_ENGAGE_RANGE = 2.5f;
+        public const float BLOCK_ENGAGE_RANGE = 3.0f;
 
         /// <summary>
         /// Per-tick reward a receiver earns for separation from the nearest
@@ -1521,10 +1521,10 @@ namespace PoFootball.Models
         /// enforces the yardage, so a policy has a reason to stop doing it; a
         /// played game enforces the yards instead.
         /// </summary>
-        public const float FOUL_REWARD = 0.15f;
+        public const float FOUL_REWARD = 0.30f;
 
         /// <summary>A personal foul costs more — somebody got hurt.</summary>
-        public const float PERSONAL_FOUL_REWARD = 0.25f;
+        public const float PERSONAL_FOUL_REWARD = 0.50f;
 
         /// <summary>
         /// What a touchdown the OTHER side scored costs the offense of the snap — a

@@ -188,8 +188,9 @@ namespace PoFootball.Models
             switch (role)
             {
                 case Systems_PlayerRole.OffensiveLine:
+                    return 148f;
                 case Systems_PlayerRole.DefensiveLine:
-                    return 140f;
+                    return 132f;
                 case Systems_PlayerRole.Fullback:
                 case Systems_PlayerRole.TightEnd:
                     return 115f;
