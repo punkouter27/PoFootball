@@ -138,63 +138,19 @@ namespace PoFootball.Views
 
             VisualElement[] panes =
             {
-                BuildSoundPane(),
-                BuildSeedPane(),
-                BuildBroadcastPane()
+                BuildCoreSettingsPane()
             };
 
             VisualElement paneBox = Systems_UiTheme.Column();
             paneBox.style.height = SETTINGS_PANE_HEIGHT;
-
-            for (int index = 0; index < panes.Length; index++)
-            {
-                paneBox.Add(panes[index]);
-            }
-
-            string[] titles = { "SOUND", "GAME SEED", "BROADCAST" };
-            Button[] tabButtons = new Button[titles.Length];
-
-            VisualElement tabs = Systems_UiTheme.Row();
-            tabs.name = "SettingsTabs";
-            tabs.style.marginBottom = Systems_UiTheme.SPACE_M;
-
-            VisualElement tabIndicatorTrack = new VisualElement();
-            tabIndicatorTrack.style.height = 3;
-            tabIndicatorTrack.style.marginBottom = Systems_UiTheme.SPACE_S;
-            tabIndicatorTrack.pickingMode = PickingMode.Ignore;
-
-            VisualElement tabIndicator = new VisualElement();
-            tabIndicator.style.width = Length.Percent(33.333f);
-            tabIndicator.style.height = 3;
-            tabIndicator.style.backgroundColor = Systems_UiTheme.Accent;
-            tabIndicator.pickingMode = PickingMode.Ignore;
-            Systems_UiTheme.SetRadius(tabIndicator, 2);
-            Systems_UiMotion.EnableCompositedTransitions(tabIndicator, fast: true);
-            tabIndicatorTrack.Add(tabIndicator);
-
-            for (int index = 0; index < titles.Length; index++)
-            {
-                int selected = index;
-                tabButtons[index] = Systems_UiTheme.Tab(
-                    titles[index], () => SelectSettingsTab(selected, tabButtons, panes, tabIndicator));
-
-                if (index > 0)
-                {
-                    tabButtons[index].style.marginLeft = Systems_UiTheme.SPACE_S;
-                }
-
-                tabs.Add(tabButtons[index]);
-            }
-
-            SelectSettingsTab(0, tabButtons, panes, tabIndicator);
+            paneBox.Add(panes[0]);
 
             Button done = Systems_UiTheme.Button("DONE", Systems_UiTheme.Action, overlay.Hide);
             done.style.marginTop = Systems_UiTheme.SPACE_M;
             done.style.alignSelf = Align.Center;
             Systems_UiTheme.ApplySecondaryActionSize(done);
 
-            sheet.Add(tabs);
-            sheet.Add(tabIndicatorTrack);
+            sheet.Add(Systems_UiTheme.Caption("SETTINGS"));
             sheet.Add(paneBox);
             sheet.Add(done);
 
@@ -202,38 +158,38 @@ namespace PoFootball.Views
             return overlay;
         }
 
-        private static void SelectSettingsTab(
-            int selected, Button[] tabs, VisualElement[] panes, VisualElement tabIndicator)
-        {
-            for (int index = 0; index < tabs.Length; index++)
-            {
-                bool isSelected = index == selected;
-
-                Systems_UiTheme.PaintTab(tabs[index], isSelected);
-                panes[index].style.display = isSelected ? DisplayStyle.Flex : DisplayStyle.None;
-            }
-
-            if (tabIndicator != null)
-            {
-                tabIndicator.style.translate = new Translate(Length.Percent(selected * 100f), 0f);
-            }
-        }
-
-        private static VisualElement BuildBroadcastPane()
+        private static VisualElement BuildCoreSettingsPane()
         {
             VisualElement pane = Systems_UiTheme.Column();
-            pane.name = "BroadcastPane";
+            pane.name = "CoreSettingsPane";
 
-            Label presetCaption = Systems_UiTheme.Caption("OVERLAY DENSITY");
-            presetCaption.style.marginBottom = Systems_UiTheme.SPACE_XS;
-            pane.Add(presetCaption);
+            // 1. Master volume
+            pane.Add(SettingsLevelRow("MASTER", Systems_AudioSettings.Master,
+                value => Systems_AudioSettings.Master = value));
 
+            // 2. AI tier
+            Button tierBtn = null;
+            tierBtn = Systems_UiTheme.Button(
+                "AI: " + Systems_GameSettings.AiTier.ToString().ToUpperInvariant(),
+                Systems_UiTheme.SurfaceOverField,
+                () =>
+                {
+                    int next = ((int)Systems_GameSettings.AiTier + 1) % 4;
+                    Systems_GameSettings.AiTier = (Systems_AiDifficultyTier)next;
+                    tierBtn.text = "AI: " + Systems_GameSettings.AiTier.ToString().ToUpperInvariant();
+                });
+            tierBtn.style.minHeight = SWITCH_HEIGHT;
+            tierBtn.style.height = SWITCH_HEIGHT;
+            tierBtn.style.marginBottom = Systems_UiTheme.SPACE_S;
+            tierBtn.style.color = Systems_UiTheme.TextPrimary;
+            tierBtn.style.fontSize = Systems_UiTheme.TEXT_CAPTION + 2;
+            pane.Add(tierBtn);
+
+            // 3. Overlay density
             VisualElement presetRow = Systems_UiTheme.Row();
-            presetRow.style.marginBottom = Systems_UiTheme.SPACE_M;
-
+            presetRow.style.marginBottom = Systems_UiTheme.SPACE_S;
             Button[] presetButtons = new Button[3];
             string[] presetLabels = { "CLEAN", "BROADCAST", "ANALYTICS" };
-
             System.Action<Systems_BroadcastPreset> selectPreset = preset =>
             {
                 Systems_BroadcastSettings.ApplyPreset(preset);
@@ -243,55 +199,33 @@ namespace PoFootball.Views
                     presetButtons[idx].style.fontSize = Systems_UiTheme.TEXT_CAPTION;
                 }
             };
-
             Systems_BroadcastPreset initialPreset = Systems_BroadcastSettings.ActivePreset;
             for (int index = 0; index < presetLabels.Length; index++)
             {
                 Systems_BroadcastPreset captured = (Systems_BroadcastPreset)index;
                 Button btn = Systems_UiTheme.Button(
-                    presetLabels[index],
-                    Systems_UiTheme.SurfaceOverField,
-                    () => selectPreset(captured));
+                    presetLabels[index], Systems_UiTheme.SurfaceOverField, () => selectPreset(captured));
                 btn.style.flexGrow = 1f;
                 btn.style.flexBasis = 0f;
                 btn.style.minHeight = SWITCH_HEIGHT;
                 btn.style.height = SWITCH_HEIGHT;
-                if (index > 0)
-                {
-                    btn.style.marginLeft = Systems_UiTheme.SPACE_XS;
-                }
-
+                if (index > 0) btn.style.marginLeft = Systems_UiTheme.SPACE_XS;
                 StyleSettingsSegment(btn, captured == initialPreset);
                 btn.style.fontSize = Systems_UiTheme.TEXT_CAPTION;
                 presetButtons[index] = btn;
                 presetRow.Add(btn);
             }
-
             pane.Add(presetRow);
 
+            // 4. Auto camera + 5. Weather
             VisualElement grid = Systems_UiTheme.Row();
-            grid.style.flexWrap = Wrap.Wrap;
-            grid.style.alignItems = Align.FlexStart;
             grid.style.justifyContent = Justify.SpaceBetween;
-
-            grid.Add(SettingsSwitch("VOICE", () => Systems_BroadcastSettings.Speech,
-                value => Systems_BroadcastSettings.Speech = value));
             grid.Add(SettingsSwitch("AUTO CAM", () => Systems_BroadcastSettings.AutoDirector,
                 value => Systems_BroadcastSettings.AutoDirector = value));
-            grid.Add(SettingsSwitch("HAPTICS", () => Systems_BroadcastSettings.Haptics,
-                value => Systems_BroadcastSettings.Haptics = value));
             grid.Add(SettingsSwitch("WEATHER", () => Systems_BroadcastSettings.LiveWeather,
                 value => Systems_BroadcastSettings.LiveWeather = value));
-
-            Label hint = Systems_UiTheme.Text(
-                "Weather fetches open-meteo.com at kickoff. Everything else runs 100% locally.",
-                Systems_UiTheme.TEXT_CAPTION - 2,
-                Systems_UiTheme.TextMuted);
-            hint.style.whiteSpace = WhiteSpace.Normal;
-            hint.style.marginTop = Systems_UiTheme.SPACE_XS;
-
             pane.Add(grid);
-            pane.Add(hint);
+
             return pane;
         }
 
