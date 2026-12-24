@@ -39,7 +39,10 @@
   <body>
     <header class="po-bar">
       <a class="po-brand" href="/">{{{ PRODUCT_NAME }}}</a>
-      <a class="po-gear" href="/diag" aria-label="Diagnostics" title="Diagnostics (/diag)">⚙</a>
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <span style="font-size:11px;color:var(--muted);max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="punkouter27@gmail.com">punkouter27@gmail.com</span>
+        <a class="po-gear" href="/diag" aria-label="Diagnostics" title="Diagnostics (/diag)">⚙</a>
+      </div>
     </header>
     <main id="frame">
       <canvas id="unity-canvas" tabindex="-1"></canvas>
